@@ -70,7 +70,7 @@ META = {
         "product_url": "https://source.coop/clay/lgnd-embeddings",
         "readme": MONTHLY_README,
         "what": ("one embedding per 1280 m Major TOM cell per month, deduplicated from "
-                 "LGND's scene-level embeddings"),
+                 "LGND's scene-level embeddings, for {months}"),
         "layout": "monthly-aggregated/model_version=v1.5/collection=sentinel-2-l2a/"
                   "chip_size=1280m/dims=256/geohash=<gh>/year=<YYYY>/month=<MM>/<hash>.parquet",
         "cell_doc": "two-character geohash",
@@ -83,7 +83,7 @@ META = {
         "product_url": "https://source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a",
         "readme": OLD_README,
         "what": ("one embedding per 2560 m Major TOM cell per month (the `aggregated` "
-                 "product), for June 2024 and June 2025"),
+                 "product), for {months}"),
         "layout": "aggregated/geohash_l2=<gh>/year=<YYYY>/month=<MM>/data_<...>.parquet",
         "cell_doc": "two-character geohash",
         "chips_id": "Spatio-temporally unique id of the embedding. The same value as in the "
@@ -96,7 +96,7 @@ META = {
         "product_url": "https://source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a",
         "readme": OLD_README,
         "what": ("one embedding per 2560 m Major TOM cell per selected Sentinel-2 scene "
-                 "(the `scene` product), for June 2024 and June 2025"),
+                 "(the `scene` product), for {months}"),
         "layout": "scene/gzd=<GZD>/year=<YYYY>/month=<MM>/data_<...>.parquet",
         "cell_doc": ("MGRS grid zone designator, such as `13T`. LGND takes \"the first 3 "
                      "digits\" of the MGRS tile, so for UTM zones 1 to 9 it also holds the "
@@ -176,6 +176,23 @@ def totals(state: dict) -> dict:
 def union(a: list[float], b: list[float]) -> list[float]:
     """The box holding both: the chips (a) and the partition cells drawn for them (b)."""
     return [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
+
+
+MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August",
+               "September", "October", "November", "December"]
+
+
+def months_text(state: dict) -> str:
+    """The months with files, in words: listed when few, else first to last with the count."""
+    ms = sorted((int(y), m) for y, p in state["periods"].items() for m in p["months"])
+    words = [f"{MONTH_NAMES[m - 1]} {y}" for y, m in ms]
+    if len(words) <= 4:
+        return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+    return f"{len(words)} months from {words[0]} to {words[-1]}"
+
+
+def what(cid: str, state: dict) -> str:
+    return META[cid]["what"].format(months=months_text(state))
 
 
 def month_span(state: dict) -> str:
@@ -467,7 +484,7 @@ def collection(cid: str, state: dict) -> dict:
         "title": m["title"],
         "description": (
             f"An index of LGND's [Clay v1.5]({CLAY_SITE}) Sentinel-2 L2A embeddings in "
-            f"[{m['product']}]({m['product_url']}): {m['what']}. {fmt(t['rows'])} embeddings "
+            f"[{m['product']}]({m['product_url']}): {what(cid, state)}. {fmt(t['rows'])} embeddings "
             f"of {src['dims']} float32 values in {fmt(t['files'])} GeoParquet files "
             f"({tb(t['bytes'])}), {month_span(state)}. This catalog links the files in place "
             "and adds a stac-geoparquet index per year, with the row count, box and checksum "
@@ -533,8 +550,9 @@ def root_catalog(states: dict) -> dict:
             f"A Portolan catalog of the [Clay v1.5]({CLAY_SITE}) Sentinel-2 L2A embeddings "
             "that [LGND](https://lgnd.ai/) publishes on Source Cooperative, CC BY 4.0: "
             f"{fmt(rows)} vectors on the Major TOM grid in three collections (monthly at 1280 m "
-            "with 256 dimensions from 2017; monthly and per scene at 2560 m with 1024 "
-            "dimensions for June 2024 and June 2025). LGND's GeoParquet files stay where they "
+            f"with 256 dimensions, {months_text(states['s2-monthly-1280m-256d'])}; monthly and "
+            "per scene at 2560 m with 1024 dimensions, "
+            f"{months_text(states['s2-scene-2560m-1024d'])}). LGND's GeoParquet files stay where they "
             "are. This catalog adds a stac-geoparquet index per year, checksums, density maps "
             "and documentation. Read [AGENTS.md](AGENTS.md) before you query."),
         "keywords": ["Sentinel-2", "embeddings", "foundation model", "Clay", "LGND",
@@ -598,7 +616,7 @@ def collection_readme(cid: str, state: dict) -> str:
 {header_links(f'{cid}/collection.json')}
 
 An index of LGND's [Clay v1.5]({CLAY_SITE}) embeddings of Sentinel-2 L2A imagery in
-[{m['product']}]({m['product_url']}): {m['what']}. Each embedding is a vector of
+[{m['product']}]({m['product_url']}): {what(cid, state)}. Each embedding is a vector of
 {src['dims']} float32 values for one {src['chip_m']} m chip of the
 [Major TOM]({MAJOR_TOM_PAPER}) grid. In all, {fmt(t['rows'])} embeddings in
 {fmt(t['files'])} GeoParquet files ({tb(t['bytes'])}), {month_span(state)}. The files stay in
@@ -775,8 +793,12 @@ LIMIT 5;
 
 
 def root_readme(states: dict) -> str:
-    scene_href = sql_list(covering("s2-scene-2560m-1024d", 2024))
-    agg_href = sql_list(covering("s2-aggregated-2560m-1024d", 2024))
+    scene = covering("s2-scene-2560m-1024d", 2024)
+    agg = [f for f in covering("s2-aggregated-2560m-1024d", 2024) if f["month"] == scene[0]["month"]]
+    if not agg:
+        raise SystemExit("no aggregated file for the scene month near Boulder")
+    scene_href, agg_href = sql_list(scene), sql_list(agg)
+    when = f"{MONTH_NAMES[scene[0]['month'] - 1]} 2024"
     rows = "\n".join(
         f"| [{META[c]['title']}]({BROWSER}/{c}/collection.json) | {month_span(s)} | "
         f"{fmt(totals(s)['files'])} | {fmt(totals(s)['rows'])} | {tb(totals(s)['bytes'])} | "
@@ -811,7 +833,7 @@ count, box and checksum of every file, density maps and documentation. Read
 ## Join on the grid cell
 
 `cell_id` is the Major TOM cell id in all of LGND's files. Within the 2560 m products it joins
-the per-scene rows to the monthly rows of the same chip. Near Boulder, Colorado, in June 2024:
+the per-scene rows to the monthly rows of the same chip. Near Boulder, Colorado, in {when}:
 
 ```sql
 SET enable_progress_bar = false;

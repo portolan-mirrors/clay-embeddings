@@ -236,8 +236,8 @@
       ],
       "title": "Partition cells (PMTiles, density)",
       "description": "Vector tiles, layer `cells`, zooms 0 to 6: one polygon per partition cell (511), with its embedding count, months, files and size.",
-      "file:size": 773184,
-      "file:checksum": "12206023c46b6b4cdc845f0395dbf7e840046cdd9f27e39f0af22a42602c875cf841"
+      "file:size": 773186,
+      "file:checksum": "1220453f1ee8d9f495497db6f92abf6c3ba313f333a04d5918c9f4643edbf4cf05b2"
     },
     "style-embeddings-per-month": {
       "href": "./styles/embeddings-per-month.json",

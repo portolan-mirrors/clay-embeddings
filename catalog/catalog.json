@@ -7,7 +7,7 @@
   ],
   "id": "clay-embeddings",
   "title": "Clay v1.5 Sentinel-2 embeddings (LGND)",
-  "description": "A Portolan catalog of the [Clay v1.5](https://madewithclay.org/) Sentinel-2 L2A embeddings that [LGND](https://lgnd.ai/) publishes on Source Cooperative, CC BY 4.0: 9,454,727,509 vectors on the Major TOM grid in three collections (monthly at 1280 m with 256 dimensions from 2017; monthly and per scene at 2560 m with 1024 dimensions for June 2024 and June 2025). LGND's GeoParquet files stay where they are. This catalog adds a stac-geoparquet index per year, checksums, density maps and documentation. Read [AGENTS.md](AGENTS.md) before you query.",
+  "description": "A Portolan catalog of the [Clay v1.5](https://madewithclay.org/) Sentinel-2 L2A embeddings that [LGND](https://lgnd.ai/) publishes on Source Cooperative, CC BY 4.0: 9,454,727,509 vectors on the Major TOM grid in three collections (monthly at 1280 m with 256 dimensions, 112 months from January 2017 to April 2026; monthly and per scene at 2560 m with 1024 dimensions, June 2024 and June 2025). LGND's GeoParquet files stay where they are. This catalog adds a stac-geoparquet index per year, checksums, density maps and documentation. Read [AGENTS.md](AGENTS.md) before you query.",
   "keywords": [
     "Sentinel-2",
     "embeddings",

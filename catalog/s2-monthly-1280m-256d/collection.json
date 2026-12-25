@@ -11,7 +11,7 @@
   ],
   "id": "s2-monthly-1280m-256d",
   "title": "Clay v1.5 Sentinel-2 monthly embeddings, 1280 m chips, 256 dimensions",
-  "description": "An index of LGND's [Clay v1.5](https://madewithclay.org/) Sentinel-2 L2A embeddings in [clay/lgnd-embeddings](https://source.coop/clay/lgnd-embeddings): one embedding per 1280 m Major TOM cell per month, deduplicated from LGND's scene-level embeddings. 9,327,031,906 embeddings of 256 float32 values in 52,565 GeoParquet files (9.60 TB), 2017-01 to 2026-04. This catalog links the files in place and adds a stac-geoparquet index per year, with the row count, box and checksum of every file, and density tiles. Read [AGENTS.md](AGENTS.md) before you query.",
+  "description": "An index of LGND's [Clay v1.5](https://madewithclay.org/) Sentinel-2 L2A embeddings in [clay/lgnd-embeddings](https://source.coop/clay/lgnd-embeddings): one embedding per 1280 m Major TOM cell per month, deduplicated from LGND's scene-level embeddings, for 112 months from January 2017 to April 2026. 9,327,031,906 embeddings of 256 float32 values in 52,565 GeoParquet files (9.60 TB), 2017-01 to 2026-04. This catalog links the files in place and adds a stac-geoparquet index per year, with the row count, box and checksum of every file, and density tiles. Read [AGENTS.md](AGENTS.md) before you query.",
   "license": "CC-BY-4.0",
   "keywords": [
     "Sentinel-2",
@@ -236,8 +236,8 @@
       ],
       "title": "Partition cells (PMTiles, density)",
       "description": "Vector tiles, layer `cells`, zooms 0 to 6: one polygon per partition cell (617), with its embedding count, months, files and size.",
-      "file:size": 1107402,
-      "file:checksum": "122023290c6bbe8c3974a9ad59dbdf70738d8526e4dbe1d7da4687c70484bde3c3d6"
+      "file:size": 1107403,
+      "file:checksum": "1220d932e00f8574124b1fe0196be612ca9023b450b66392c44229f2f22c4f1ea701"
     },
     "style-embeddings-per-month": {
       "href": "./styles/embeddings-per-month.json",

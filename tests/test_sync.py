@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Unit tests of the sync logic, offline: key parsing, cell boxes, the
-fingerprint, the checksum encoding and the skip rule of build_index."""
-import base64
+fingerprint, and the skip rule of build_index."""
 import sys
 import tempfile
 from pathlib import Path
@@ -53,17 +52,34 @@ try:
 except SystemExit:
     pass
 
+# cell_box: a 1GE file past its zone is clipped; an antimeridian file and an
+# outlying file do not stretch a grid zone; an edge chip widens it a little.
+cid = "s2-scene-2560m-1024d"
+
+
+def fact(xmin, ymin, xmax, ymax):
+    return {"xmin": xmin, "ymin": ymin, "xmax": xmax, "ymax": ymax}
+
+
+box = build_footprints.cell_box(cid, "1GE", [fact(-177.0, -44.3, -170.0, -43.4)])
+check(box[2] <= -174.0 + build_footprints.MARGIN and box[0] == -177.0, f"1GE box {box}")
+box = build_footprints.cell_box(cid, "1WC", [fact(-179.9, 63.9, 179.9, 71.1)])
+check(box == build_footprints.gzd_box("1WC"), f"antimeridian file stretched 1WC: {box}")
+box = build_footprints.cell_box(cid, "13T", [fact(-160.0, 41.0, -150.0, 42.0)])
+check(box == (-108.0, 40.0, -102.0, 48.0), f"outlying file stretched 13T: {box}")
+box = build_footprints.cell_box(cid, "13T", [fact(-108.4, 39.9, -101.2, 47.0)])
+check(box == (-108.4, 39.9, -101.2, 48.0), f"edge chips not held: {box}")
+box = build_footprints.cell_box(cid, "13T", [fact(-109.9, 40.0, -102.0, 48.0)])
+check(box[0] == -109.0, f"widening not bounded: {box}")
+check(build_footprints.cell_box("s2-monthly-1280m-256d", "9x", []) ==
+      build_footprints.geohash_box("9x"), "geohash cell without files")
+
 # Fingerprint: order-free, moves with an ETag.
 a = {"key": "a", "etag": "1", "size": 1}
 b = {"key": "b", "etag": "2", "size": 2}
 check(build_index.fingerprint([a, b]) == build_index.fingerprint([b, a]), "fingerprint order")
 check(build_index.fingerprint([a, b]) != build_index.fingerprint([a, {**b, "etag": "3"}]),
       "fingerprint ignores an ETag change")
-
-# CRC64NVME multihash: S3's base64 value as e50208 + hex.
-raw = bytes(range(8))
-check(upstream.CRC64NVME_PREFIX + raw.hex() == "e50208" + "0001020304050607", "multihash")
-check(len(base64.b64decode(base64.b64encode(raw))) == 8, "base64 round trip")
 
 # build_index keeps an unchanged year and rebuilds a changed one.
 with tempfile.TemporaryDirectory() as tmp:

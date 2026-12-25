@@ -16,6 +16,7 @@ TESTS = [
     "test_links.py",
     "test_publish.py",
     "test_sync.py",
+    "test_upstream.py",
     "test_generated.py",
     "test_stac_valid.py",
     "test_conformance.py",
@@ -25,6 +26,8 @@ failed = []
 for name in TESTS:
     path = HERE / name
     if not path.exists():
+        print(f"missing gate {name}: remove it from TESTS on purpose, never by accident")
+        failed.append(name)
         continue
     print(f"\n=== {name} " + "=" * (60 - len(name)), flush=True)
     if subprocess.run([sys.executable, str(path)]).returncode != 0:

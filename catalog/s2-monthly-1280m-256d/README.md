@@ -3,7 +3,7 @@
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/collection.json) · [Source repository](https://github.com/portolan-mirrors/clay-embeddings) · [Report a problem](https://github.com/portolan-mirrors/clay-embeddings/issues) · [Hosting repository](https://source.coop/portolan-mirrors/clay-embeddings)
 
 An index of LGND's [Clay v1.5](https://madewithclay.org/) embeddings of Sentinel-2 L2A imagery in
-[clay/lgnd-embeddings](https://source.coop/clay/lgnd-embeddings): one embedding per 1280 m Major TOM cell per month, deduplicated from LGND's scene-level embeddings. Each embedding is a vector of
+[clay/lgnd-embeddings](https://source.coop/clay/lgnd-embeddings): one embedding per 1280 m Major TOM cell per month, deduplicated from LGND's scene-level embeddings, for 112 months from January 2017 to April 2026. Each embedding is a vector of
 256 float32 values for one 1280 m chip of the
 [Major TOM](https://arxiv.org/abs/2402.12095) grid. In all, 9,327,031,906 embeddings in
 52,565 GeoParquet files (9.60 TB), 2017-01 to 2026-04. The files stay in

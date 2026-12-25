@@ -225,8 +225,8 @@
       ],
       "title": "Embeddings per month",
       "description": "The default style at the full extent, over a light basemap.",
-      "file:size": 155317,
-      "file:checksum": "12202f110f66c24377f7aa725b7e326c1b2031939966ea3788b801819d398a8c119e"
+      "file:size": 155815,
+      "file:checksum": "1220b54703db7ca47ef6a27f95c8f89a118dab9c022659d36bfad618920f23c1ca90"
     },
     "cells": {
       "href": "./cells.pmtiles",
@@ -236,8 +236,8 @@
       ],
       "title": "Partition cells (PMTiles, density)",
       "description": "Vector tiles, layer `cells`, zooms 0 to 6: one polygon per partition cell (689), with its embedding count, months, files and size.",
-      "file:size": 712518,
-      "file:checksum": "1220699c344153cebbf5c82ad79fb1a6f2cfb8eabcbdfa5c57a33503c20a105fb60e"
+      "file:size": 684924,
+      "file:checksum": "1220a268ec60617cc376547cbf46466b60b7aec57a65e8c945dac91e76fb01513a39"
     },
     "style-embeddings-per-month": {
       "href": "./styles/embeddings-per-month.json",

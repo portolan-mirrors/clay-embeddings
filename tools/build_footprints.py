@@ -2,8 +2,8 @@
 
 LGND partitions the files spatially: by two-character geohash (the monthly
 products) or by MGRS grid zone designator (the scene product). Each cell
-becomes one polygon (its exact geohash box, or its grid zone with the Norway
-and Svalbard exceptions; see cell_box for zones 1 to 9) in a PMTiles layer named ``cells``, zooms 0 to 6.
+becomes one polygon (its geohash box, or its grid zone with the Norway and
+Svalbard exceptions, widened a little for chips on its edge; see cell_box) in a PMTiles layer named ``cells``, zooms 0 to 6.
 The attributes, summed over every file of the cell in every period, are
 what the styles colour by:
 
@@ -80,26 +80,44 @@ def gzd_box(code: str) -> tuple[float, float, float, float]:
     return west, south, east, north
 
 
+MARGIN = 1.0   # degrees a cell may widen to hold chips on its edge
+
+
+def partial_zone(cell: str) -> bool:
+    """A zone 1 to 9 scene partition such as ``1GE``: part of a grid zone."""
+    return len(cell) == 3 and not cell[:2].isdigit()
+
+
 def cell_box(cid: str, cell: str, files: list[dict]):
     """The polygon of a partition cell.
 
-    LGND partitions the scene product by "the first 3 digits of the MGRS
-    tile". For zones 10 to 60 that is the grid zone designator. For zones 1
-    to 9 it is the zone, the band and the 100 km column letter (``1GE``), a
-    part of the grid zone: there the cell is the box of its files' chips,
-    clipped to the grid zone, so that neighbouring cells barely overlap.
+    The nominal cell is the geohash box, or the grid zone with the Norway and
+    Svalbard exceptions. LGND partitions the scene product by "the first 3
+    digits of the MGRS tile": for zones 10 to 60 that is the grid zone
+    designator, but for zones 1 to 9 it is the zone, the band and the 100 km
+    column letter (``1GE``), a part of the grid zone. There the cell is the
+    box of its files' chips, clipped to the grid zone.
+
+    MGRS tiles overlap their zone, so chips reach past a cell's edge: the cell
+    widens to hold them, by at most MARGIN degrees. Files that span the
+    antimeridian (a box wider than 180 degrees) or lie away from the cell are
+    ignored for both, so one odd file cannot stretch a cell across the map.
     """
-    fw, fs = min(f["xmin"] for f in files), min(f["ymin"] for f in files)
-    fe, fn = max(f["xmax"] for f in files), max(f["ymax"] for f in files)
     if upstream.SOURCES[cid]["cell"] != "gzd":
         w, s, e, n = geohash_box(cell)
     else:
         w, s, e, n = gzd_box(cell)
-        if not (len(cell) == 2 or (len(cell) == 3 and cell[:2].isdigit())):
-            w, s, e, n = max(w, fw), max(s, fs), min(e, fe), min(n, fn)
-    # Chips on a cell's edge reach a little past it: widen the cell to hold
-    # them, so the tiles' bounds hold all the data.
-    return min(w, fw), min(s, fs), max(e, fe), max(n, fn)
+    near = [f for f in files if f["xmax"] - f["xmin"] < 180
+            and f["xmin"] < e + MARGIN and f["xmax"] > w - MARGIN
+            and f["ymin"] < n + MARGIN and f["ymax"] > s - MARGIN]
+    if not near:
+        return w, s, e, n
+    fw, fs = min(f["xmin"] for f in near), min(f["ymin"] for f in near)
+    fe, fn = max(f["xmax"] for f in near), max(f["ymax"] for f in near)
+    if partial_zone(cell):
+        w, s, e, n = max(w, fw), max(s, fs), min(e, fe), min(n, fn)
+    return (max(w - MARGIN, min(w, fw)), max(s - MARGIN, min(s, fs)),
+            min(e + MARGIN, max(e, fe)), min(n + MARGIN, max(n, fn)))
 
 
 def features(cid: str):
@@ -139,21 +157,31 @@ def header(path: Path) -> dict:
 CENTRE = (10.0, 20.0, 1)   # lon, lat, zoom: the whole world, as the thumbnail frames it
 
 
-def set_centre(path: Path, lon: float, lat: float, zoom: int) -> None:
-    """Rewrite the centre of a PMTiles v3 header in place.
+def set_header(path: Path, bounds: list[float], centre: tuple[float, float, int]) -> None:
+    """Rewrite the bounds and centre of a PMTiles v3 header in place.
 
     tippecanoe puts the centre on the first tile at its maximum zoom, which
-    opens a browser on one cell off the coast of Fiji.
+    opens a browser on one cell off the coast of Fiji. The bounds become the
+    union of the cells and every file's chips, so that they state the extent
+    of the data the tiles summarise.
     """
     with path.open("r+b") as f:
         h = bytearray(f.read(127))
         if h[:7] != b"PMTiles" or h[7] != 3:
             raise SystemExit(f"{path}: not a PMTiles v3 file")
+        h[102:118] = struct.pack("<4i", *(round(v * 1e7) for v in bounds))
+        lon, lat, zoom = centre
         h[118] = zoom
         h[119:123] = struct.pack("<i", round(lon * 1e7))
         h[123:127] = struct.pack("<i", round(lat * 1e7))
         f.seek(0)
         f.write(h)
+
+
+def data_bbox(cid: str) -> list[float]:
+    files = upstream.load(cid)
+    return [min(f["xmin"] for f in files), min(f["ymin"] for f in files),
+            max(f["xmax"] for f in files), max(f["ymax"] for f in files)]
 
 
 def footprints_path(cid: str) -> Path:
@@ -174,7 +202,10 @@ def build(cid: str) -> dict:
                         "--no-feature-limit", "--no-tile-size-limit", "--no-simplification",
                         "--no-tiny-polygon-reduction", "--detect-shared-borders", "--force",
                         str(src)], check=True)
-        set_centre(tmp, *CENTRE)
+        tiled = header(tmp)["bounds"]
+        box = data_bbox(cid)
+        set_header(tmp, [min(tiled[0], box[0]), min(tiled[1], box[1]),
+                         max(tiled[2], box[2]), max(tiled[3], box[3])], CENTRE)
         shutil.move(str(tmp), str(out))
     per_month = sorted(f["properties"]["per_month"] for f in feats)
     info = {"features": len(feats), "layer": LAYER, **header(out),

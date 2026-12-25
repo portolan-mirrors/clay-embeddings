@@ -127,10 +127,13 @@ def crc64nvme(s3, row: dict) -> str:
     return CRC64NVME_PREFIX + raw.hex()
 
 
+FOOTER_READ = 1 << 18   # bytes of the first ranged GET; a larger footer takes a second
+
+
 def footer(s3, row: dict) -> pq.FileMetaData:
     """The Parquet footer, from one or two ranged GETs."""
     size = row["size"]
-    want = min(size, 1 << 18)
+    want = min(size, FOOTER_READ)
     for _ in range(2):
         body = s3.get_object(Bucket=BUCKET, Key=row["key"], IfMatch=row["etag"],
                              Range=f"bytes={size - want}-{size - 1}")["Body"].read()
@@ -159,8 +162,28 @@ def stats(md: pq.FileMetaData, path: str):
     return lo, hi
 
 
+def vector_length(md: pq.FileMetaData, key: str) -> int:
+    """Values per embedding: the leaf column's value count over the row count.
+
+    Read from the footer, so a file whose vectors do not have the length its
+    collection declares stops the sync instead of being published.
+    """
+    names = [md.schema.column(i).path for i in range(md.num_columns)]
+    leaf = [i for i, n in enumerate(names) if n.startswith("embedding.")]
+    if len(leaf) != 1 or md.num_rows == 0:
+        raise SystemExit(f"{key}: no single embedding column, or no rows")
+    values = sum(md.row_group(g).column(leaf[0]).num_values for g in range(md.num_row_groups))
+    if values % md.num_rows:
+        raise SystemExit(f"{key}: {values} embedding values over {md.num_rows} rows")
+    return values // md.num_rows
+
+
 def facts(s3, row: dict) -> dict:
     md = footer(s3, row)
+    dims = vector_length(md, row["key"])
+    if dims != SOURCES[row["cid"]]["dims"]:
+        raise SystemExit(f"{row['key']}: vectors of {dims} values, the collection declares "
+                         f"{SOURCES[row['cid']]['dims']}")
     xmin, _ = stats(md, "bbox.xmin")
     ymin, _ = stats(md, "bbox.ymin")
     _, xmax = stats(md, "bbox.xmax")
@@ -175,8 +198,7 @@ def facts(s3, row: dict) -> dict:
         return t.strftime("%Y-%m-%dT%H:%M:%SZ") if hasattr(t, "strftime") else str(t)
     return {**row, "checksum": crc64nvme(s3, row), "rows": md.num_rows,
             "row_groups": md.num_row_groups, "xmin": xmin, "ymin": ymin, "xmax": xmax,
-            "ymax": ymax, "dt_min": iso(tlo), "dt_max": iso(thi),
-            "dims": SOURCES[row["cid"]]["dims"]}
+            "ymax": ymax, "dt_min": iso(tlo), "dt_max": iso(thi), "dims": dims}
 
 
 def path_for(cid: str) -> Path:

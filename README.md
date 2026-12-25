@@ -10,7 +10,8 @@ A git-backed [Portolan](https://www.portolan-sdi.org/) catalog of the
 - `s2-monthly-1280m-256d`: one 256-value embedding per 1280 m Major TOM cell
   per month, January 2017 onwards (`lgnd-embeddings`);
 - `s2-aggregated-2560m-1024d`: one 1024-value embedding per 2560 m cell per
-  month, June 2024 and June 2025 (`lgnd-clay-v1-5-sentinel-2-l2a/aggregated`);
+  month, June 2024 and June 2025 when this mirror was built
+  (`lgnd-clay-v1-5-sentinel-2-l2a/aggregated`);
 - `s2-scene-2560m-1024d`: the same chips per selected scene
   (`lgnd-clay-v1-5-sentinel-2-l2a/scene`).
 
