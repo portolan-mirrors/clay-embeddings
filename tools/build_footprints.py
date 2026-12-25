@@ -97,8 +97,10 @@ def column_box(cell: str) -> tuple[float, float, float, float]:
 
     A column letter names an easting band, 100 km wide, from 100 km to 900 km
     with the zone's central meridian at 500 km; the letters cycle through three
-    sets by zone. The band's edges are turned into longitudes at the band's
-    middle latitude and clipped to the grid zone.
+    sets by zone. The column's edges are turned into longitudes at both the
+    south and the north edge of the latitude band, the widest range is kept and
+    clipped to the grid zone. A column that does not meet the grid zone gives
+    the whole grid zone.
     """
     w, s, e, n = gzd_box(cell)
     zone, col = int(cell[:-2]), cell[-1].upper()
