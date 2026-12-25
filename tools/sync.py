@@ -31,6 +31,15 @@ import upstream  # noqa: E402
 SUMMARY = build_index.ROOT / "work" / "sync" / "summary.json"
 
 
+def tracked_drift() -> list[str]:
+    """Paths under catalog/ that differ from the git checkout."""
+    import subprocess
+    out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--",
+                          "catalog/"], cwd=build_index.ROOT, capture_output=True, text=True,
+                         check=True).stdout
+    return [line[3:] for line in out.splitlines() if line.strip()]
+
+
 def run(from_published: bool = False, force: bool = False, workers: int = 16) -> dict:
     if from_published:
         print("downloaded:", build_catalog.download_published(), flush=True)
@@ -50,7 +59,13 @@ def run(from_published: bool = False, force: bool = False, workers: int = 16) ->
             make_thumbnail.render(cid)
             summary["rebuilt"].setdefault(cid, []).append("thumbnail")
     build_catalog.build()
-    summary["changed"] = bool(summary["rebuilt"])
+    drift = tracked_drift()
+    listed = any(any(v.values()) for v in summary["files"].values())
+    summary["drift"] = drift
+    # A change upstream, a rebuilt year, or a tree that differs from the
+    # checkout (for example after a state upload that stopped part way) all
+    # publish. Nothing else does.
+    summary["changed"] = bool(summary["rebuilt"]) or listed or bool(drift)
     build_index.write_json(SUMMARY, summary)
     out = os.environ.get("GITHUB_OUTPUT")
     if out:

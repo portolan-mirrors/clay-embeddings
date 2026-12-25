@@ -61,10 +61,19 @@ def fact(xmin, ymin, xmax, ymax):
     return {"xmin": xmin, "ymin": ymin, "xmax": xmax, "ymax": ymax}
 
 
+col = build_footprints.column_box("1GE")
+check(-180.0 < col[0] < col[2] < -174.0 and col[1:4:2] == (-48.0, -40.0), f"1GE column {col}")
 box = build_footprints.cell_box(cid, "1GE", [fact(-177.0, -44.3, -170.0, -43.4)])
-check(box[2] <= -174.0 + build_footprints.MARGIN and box[0] == -177.0, f"1GE box {box}")
-box = build_footprints.cell_box(cid, "1WC", [fact(-179.9, 63.9, 179.9, 71.1)])
-check(box == build_footprints.gzd_box("1WC"), f"antimeridian file stretched 1WC: {box}")
+check(box[0] == col[0] and box[2] == col[2] + build_footprints.MARGIN, f"1GE box {box}")
+wc = build_footprints.cell_box(cid, "1WC", [fact(-179.9, 63.9, 179.9, 71.1)])
+zone = build_footprints.gzd_box("1WC")
+check(wc == build_footprints.column_box("1WC") and wc[2] - wc[0] < zone[2] - zone[0],
+      f"1WC should be its column, narrower than the zone: {wc}")
+try:
+    build_footprints.column_box("1GJ")
+    failures.append("J is not a column letter of zone 1")
+except SystemExit:
+    pass
 box = build_footprints.cell_box(cid, "13T", [fact(-160.0, 41.0, -150.0, 42.0)])
 check(box == (-108.0, 40.0, -102.0, 48.0), f"outlying file stretched 13T: {box}")
 box = build_footprints.cell_box(cid, "13T", [fact(-108.4, 39.9, -101.2, 47.0)])
@@ -104,6 +113,53 @@ with tempfile.TemporaryDirectory() as tmp:
         failures.append("a row without checksum was accepted")
     except SystemExit:
         pass
+
+# build_catalog.prune drops a year and a style the state no longer names,
+# and keeps the rest.
+import build_catalog  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    cdir = Path(tmp)
+    for y in ("2024", "2025"):
+        (cdir / y).mkdir()
+        (cdir / y / f"{y}.json").write_text("{}")
+    (cdir / "styles").mkdir()
+    for k in ("embeddings-per-month", "old-style"):
+        (cdir / "styles" / f"{k}.json").write_text("{}")
+    (cdir / "index").mkdir()
+    build_catalog.prune(cdir, {"2025"}, {"embeddings-per-month"})
+    check(not (cdir / "2024").exists() and (cdir / "2025" / "2025.json").exists(), "prune years")
+    check(sorted(p.stem for p in (cdir / "styles").glob("*.json")) == ["embeddings-per-month"],
+          "prune styles")
+    check((cdir / "index").exists(), "prune removed a non-year folder")
+
+# common_month: scene has June and July 2024, aggregated only June: June wins.
+with tempfile.TemporaryDirectory() as tmp:
+    upstream.FILES = Path(tmp)
+    base = {"etag": "e", "size": 1, "last_modified": "x", "cell": "13T", "year": 2024,
+            "checksum": "e50208" + "00" * 8, "rows": 1, "row_groups": 1, "xmin": -106.0,
+            "ymin": 39.0, "xmax": -105.0, "ymax": 41.0, "dt_min": None, "dt_max": None,
+            "dims": 1024}
+    upstream.save("s2-scene-2560m-1024d", [{**base, "key": "s/6", "month": 6},
+                                           {**base, "key": "s/7", "month": 7}])
+    upstream.save("s2-aggregated-2560m-1024d", [{**base, "key": "a/6", "month": 6}])
+    sc, ag = build_catalog.common_month("s2-scene-2560m-1024d", "s2-aggregated-2560m-1024d",
+                                        2024)
+    check([f["key"] for f in sc] == ["s/6"] and [f["key"] for f in ag] == ["a/6"],
+          f"common month {sc} {ag}")
+
+# publish_state uploads every facts file before any JSON state.
+import json as _json  # noqa: E402
+import publish_state  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    sd = Path(tmp)
+    (sd / "files").mkdir()
+    for c in upstream.COLLECTIONS:
+        (sd / f"{c}.json").write_text(_json.dumps({"collection": c, "periods": {"2024": {}}}))
+        (sd / "files" / f"{c}.parquet").write_bytes(b"x")
+    order = [p.suffix for p in publish_state.state_files(sd)]
+    check(order == [".parquet"] * 3 + [".json"] * 3, f"state upload order {order}")
 
 for f in failures:
     print(f"FAIL {f}")

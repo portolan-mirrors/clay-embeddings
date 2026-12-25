@@ -219,6 +219,25 @@ def covering(cid: str, year: int | None = None) -> list[dict]:
     return sorted((f for f in hits if (f["year"], f["month"]) == newest), key=lambda f: f["key"])
 
 
+def common_month(a: str, b: str, year: int) -> tuple[list[dict], list[dict]]:
+    """Files of both collections near Boulder in their newest common month of ``year``."""
+    lon, lat = BOULDER
+
+    def by_month(cid):
+        out: dict[int, list[dict]] = {}
+        for f in upstream.load(cid):
+            if (f["year"] == year and f["xmin"] <= lon <= f["xmax"]
+                    and f["ymin"] <= lat <= f["ymax"]):
+                out.setdefault(f["month"], []).append(f)
+        return out
+    ma, mb = by_month(a), by_month(b)
+    common = sorted(set(ma) & set(mb))
+    if not common:
+        raise SystemExit(f"{a} and {b} share no {year} month with files near Boulder")
+    m = common[-1]
+    return (sorted(ma[m], key=lambda f: f["key"]), sorted(mb[m], key=lambda f: f["key"]))
+
+
 def sql_list(files: list[dict]) -> str:
     hrefs = [f"'{upstream.href(f['key'])}'" for f in files]
     if len(hrefs) == 1:
@@ -516,6 +535,16 @@ def collection(cid: str, state: dict) -> dict:
     }
 
 
+def two_thousand_five_sixty(states: dict) -> str:
+    """The 2560 m collections' months, said once when they agree."""
+    agg = months_text(states["s2-aggregated-2560m-1024d"])
+    scene = months_text(states["s2-scene-2560m-1024d"])
+    if agg == scene:
+        return f"monthly and per scene at 2560 m with 1024 dimensions, {agg}"
+    return (f"monthly at 2560 m with 1024 dimensions, {agg}; per scene at 2560 m with 1024 "
+            f"dimensions, {scene}")
+
+
 def root_catalog(states: dict) -> dict:
     links = [
         link("root", "./catalog.json", "application/json", "Clay v1.5 embeddings (LGND)"),
@@ -550,9 +579,8 @@ def root_catalog(states: dict) -> dict:
             f"A Portolan catalog of the [Clay v1.5]({CLAY_SITE}) Sentinel-2 L2A embeddings "
             "that [LGND](https://lgnd.ai/) publishes on Source Cooperative, CC BY 4.0: "
             f"{fmt(rows)} vectors on the Major TOM grid in three collections (monthly at 1280 m "
-            f"with 256 dimensions, {months_text(states['s2-monthly-1280m-256d'])}; monthly and "
-            "per scene at 2560 m with 1024 dimensions, "
-            f"{months_text(states['s2-scene-2560m-1024d'])}). LGND's GeoParquet files stay where they "
+            f"with 256 dimensions, {months_text(states['s2-monthly-1280m-256d'])}; "
+            f"{two_thousand_five_sixty(states)}). LGND's GeoParquet files stay where they "
             "are. This catalog adds a stac-geoparquet index per year, checksums, density maps "
             "and documentation. Read [AGENTS.md](AGENTS.md) before you query."),
         "keywords": ["Sentinel-2", "embeddings", "foundation model", "Clay", "LGND",
@@ -793,10 +821,7 @@ LIMIT 5;
 
 
 def root_readme(states: dict) -> str:
-    scene = covering("s2-scene-2560m-1024d", 2024)
-    agg = [f for f in covering("s2-aggregated-2560m-1024d", 2024) if f["month"] == scene[0]["month"]]
-    if not agg:
-        raise SystemExit("no aggregated file for the scene month near Boulder")
+    scene, agg = common_month("s2-scene-2560m-1024d", "s2-aggregated-2560m-1024d", 2024)
     scene_href, agg_href = sql_list(scene), sql_list(agg)
     when = f"{MONTH_NAMES[scene[0]['month'] - 1]} 2024"
     rows = "\n".join(
@@ -918,6 +943,22 @@ for a tested query.
 
 # ------------------------------------------------------------------ build
 
+def prune(cdir: Path, years: set[str], style_keys: set[str]) -> None:
+    """Delete the item folders and styles the state no longer names.
+
+    Only generated files: a year folder holding exactly ``<YYYY>.json``, and
+    a ``styles/<key>.json`` this generator would write.
+    """
+    import shutil
+    for d in cdir.iterdir() if cdir.exists() else []:
+        if (d.is_dir() and d.name.isdigit() and len(d.name) == 4 and d.name not in years
+                and {p.name for p in d.iterdir()} <= {f"{d.name}.json"}):
+            shutil.rmtree(d)
+    for f in (cdir / "styles").glob("*.json"):
+        if f.stem not in style_keys:
+            f.unlink()
+
+
 def download_published() -> list[str]:
     got = []
     STATE.mkdir(parents=True, exist_ok=True)
@@ -941,10 +982,12 @@ def build() -> None:
             raise SystemExit(f"{cid}: state incomplete; run tools/sync.py")
     for cid, state in states.items():
         cdir = CATALOG / cid
-        for key, doc in styles(cid).items():
+        docs = styles(cid)
+        for key, doc in docs.items():
             write_json(cdir / "styles" / f"{key}.json", doc)
         for y, p in state["periods"].items():
             write_json(cdir / y / f"{y}.json", item(cid, y, p))
+        prune(cdir, set(state["periods"]), set(docs))
         write_json(cdir / "collection.json", collection(cid, state))
         write_text(cdir / "README.md", collection_readme(cid, state))
         write_text(cdir / "AGENTS.md", collection_agents(cid, state))

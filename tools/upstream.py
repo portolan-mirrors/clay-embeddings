@@ -231,7 +231,9 @@ def refresh(cid: str, workers: int = 16, s3=None) -> dict:
     out, todo, added, changed = [], [], [], []
     for row in listed:
         old = known.get(row["key"])
-        if old and old["etag"] == row["etag"] and old["size"] == row["size"]:
+        # A saved row without a checksum is asked again, so a rerun can recover it.
+        if (old and old["etag"] == row["etag"] and old["size"] == row["size"]
+                and old.get("checksum")):
             out.append({**old, "last_modified": row["last_modified"]})
             continue
         (changed if old else added).append(row["key"])

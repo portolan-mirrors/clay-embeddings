@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import struct
@@ -88,6 +89,30 @@ def partial_zone(cell: str) -> bool:
     return len(cell) == 3 and not cell[:2].isdigit()
 
 
+COLUMN_SETS = ("ABCDEFGH", "JKLMNPQR", "STUVWXYZ")   # MGRS 100 km column letters
+
+
+def column_box(cell: str) -> tuple[float, float, float, float]:
+    """The part of a grid zone that one 100 km MGRS column covers, as a box.
+
+    A column letter names an easting band, 100 km wide, from 100 km to 900 km
+    with the zone's central meridian at 500 km; the letters cycle through three
+    sets by zone. The band's edges are turned into longitudes at the band's
+    middle latitude and clipped to the grid zone.
+    """
+    w, s, e, n = gzd_box(cell)
+    zone, col = int(cell[:-2]), cell[-1].upper()
+    letters = COLUMN_SETS[(zone - 1) % 3]
+    if col not in letters:
+        raise SystemExit(f"{cell}: {col} is not a column letter of zone {zone}")
+    k = letters.index(col) + 1
+    central = -183.0 + 6 * zone
+    per_degree = 111_320.0 * math.cos(math.radians((s + n) / 2))
+    west = central + (100_000 * k - 500_000) / per_degree
+    east = central + (100_000 * (k + 1) - 500_000) / per_degree
+    return max(w, west), s, min(e, east), n
+
+
 def cell_box(cid: str, cell: str, files: list[dict]):
     """The polygon of a partition cell.
 
@@ -95,16 +120,18 @@ def cell_box(cid: str, cell: str, files: list[dict]):
     Svalbard exceptions. LGND partitions the scene product by "the first 3
     digits of the MGRS tile": for zones 10 to 60 that is the grid zone
     designator, but for zones 1 to 9 it is the zone, the band and the 100 km
-    column letter (``1GE``), a part of the grid zone. There the cell is the
-    box of its files' chips, clipped to the grid zone.
+    column letter (``1GE``). There the nominal cell is that column of the
+    grid zone (column_box).
 
     MGRS tiles overlap their zone, so chips reach past a cell's edge: the cell
     widens to hold them, by at most MARGIN degrees. Files that span the
     antimeridian (a box wider than 180 degrees) or lie away from the cell are
-    ignored for both, so one odd file cannot stretch a cell across the map.
+    ignored, so one odd file cannot stretch a cell across the map.
     """
     if upstream.SOURCES[cid]["cell"] != "gzd":
         w, s, e, n = geohash_box(cell)
+    elif partial_zone(cell):
+        w, s, e, n = column_box(cell)
     else:
         w, s, e, n = gzd_box(cell)
     near = [f for f in files if f["xmax"] - f["xmin"] < 180
@@ -114,8 +141,6 @@ def cell_box(cid: str, cell: str, files: list[dict]):
         return w, s, e, n
     fw, fs = min(f["xmin"] for f in near), min(f["ymin"] for f in near)
     fe, fn = max(f["xmax"] for f in near), max(f["ymax"] for f in near)
-    if partial_zone(cell):
-        w, s, e, n = max(w, fw), max(s, fs), min(e, fe), min(n, fn)
     return (max(w - MARGIN, min(w, fw)), max(s - MARGIN, min(s, fs)),
             min(e + MARGIN, max(e, fe)), min(n + MARGIN, max(n, fn)))
 

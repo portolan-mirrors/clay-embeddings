@@ -29,8 +29,14 @@ from upstream import COLLECTIONS  # noqa: E402
 
 
 def state_files(state_dir: Path = STATE) -> list[Path]:
-    """The states to upload, in order. Raises SystemExit if one is unfit."""
-    files = []
+    """The states to upload, in order. Raises SystemExit if one is unfit.
+
+    Every facts file goes first and every JSON state last. The JSON holds
+    the fingerprints the next sync compares with, so if the upload stops
+    part way the next run still sees the old fingerprints, rebuilds and
+    uploads again.
+    """
+    facts, states = [], []
     for cid in COLLECTIONS:
         path = state_dir / f"{cid}.json"
         if not path.exists():
@@ -43,12 +49,12 @@ def state_files(state_dir: Path = STATE) -> list[Path]:
         if state.get("pending_footprints") or state.get("pending_thumbnail") or any(
                 p.get("pending") for p in state["periods"].values()):
             sys.exit(f"{path.name} still waits for a rebuild; finish tools/sync.py first")
-        files.append(path)
-        facts = state_dir / "files" / f"{cid}.parquet"
-        if not facts.exists():
-            sys.exit(f"missing {facts}; run tools/sync.py first")
-        files.append(facts)
-    return files
+        states.append(path)
+        fact = state_dir / "files" / f"{cid}.parquet"
+        if not fact.exists():
+            sys.exit(f"missing {fact}; run tools/sync.py first")
+        facts.append(fact)
+    return facts + states
 
 
 def key_of(path: Path) -> str:
