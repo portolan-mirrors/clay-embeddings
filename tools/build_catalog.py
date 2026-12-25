@@ -276,6 +276,12 @@ def common_month(a: str, b: str, year: int) -> tuple[list[dict], list[dict]]:
     return (sorted(ma[m], key=lambda f: f["key"]), sorted(mb[m], key=lambda f: f["key"]))
 
 
+def when_2024() -> str:
+    """The month, in words, of the 2560 m examples near Boulder."""
+    scene, _ = common_month("s2-scene-2560m-1024d", "s2-aggregated-2560m-1024d", 2024)
+    return f"{MONTH_NAMES[scene[0]['month'] - 1]} 2024"
+
+
 def sql_list(files: list[dict]) -> str:
     hrefs = [f"'{upstream.href(f['key'])}'" for f in files]
     if len(hrefs) == 1:
@@ -693,9 +699,10 @@ def specifics(cid: str, state: dict) -> list[str]:
                    f"per month for each MajorTOM cell\" ([README]({OLD_README})). "
                    "`stac_item_id` names the scene it chose, and `chips_id` is that scene row's "
                    "`chips_id` in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md). In "
-                   "the box 106 W to 104 W, 39 N to 41 N in June 2024, every cell match with the "
-                   "same scene had the same `chips_id`, and no match with another scene did; "
-                   "AGENTS.md has the query.")
+                   f"the {when_2024()} files of both collections that cover Boulder, read within "
+                   "106 W to 104 W and 39 N to 41 N, every cell match with the same scene had "
+                   "the same `chips_id`, and no match with another scene did; AGENTS.md has the "
+                   "query and names the files.")
     if cid == "s2-scene-2560m-1024d":
         out.append("A cell can have several rows in a month, one per scene that covers it: "
                    "LGND embeds \"the minimum number of scenes required to provide maximum "
@@ -882,7 +889,7 @@ weekly, rereads only new or changed files and rebuilds only the years they belon
 def root_readme(states: dict) -> str:
     scene, agg = common_month("s2-scene-2560m-1024d", "s2-aggregated-2560m-1024d", 2024)
     scene_href, agg_href = sql_list(scene), sql_list(agg)
-    when = f"{MONTH_NAMES[scene[0]['month'] - 1]} 2024"
+    when = when_2024()
     rows = "\n".join(
         f"| [{META[c]['title']}]({BROWSER}/{c}/collection.json) | {month_span(s)} | "
         f"{fmt(totals(s)['files'])} | {fmt(totals(s)['rows'])} | {tb(totals(s)['bytes'])} | "
