@@ -1,55 +1,29 @@
 # AGENTS.md: s2-scene-2560m-1024d
 
-Every claim here is from LGND's READMEs or measured from the files.
+Per scene, 2560 m, 1024 dims. Read the [catalog AGENTS.md](../AGENTS.md) first: it covers
+the index columns, CRS, checksums and casts that all three collections share.
 
-## Layout
+## This collection
 
-- One item per year, `<YYYY>/<YYYY>.json`, whose `index` asset is
-  `index/year=<YYYY>/items.parquet`: stac-geoparquet, one row per LGND file.
-- Years: 2024, 2025. Glob all of them with
-  `s3://us-west-2.opendata.source.coop/portolan-mirrors/clay-embeddings/s2-scene-2560m-1024d/index/year=*/items.parquet` and `hive_partitioning = true`.
-- LGND's files stay in their bucket, at `assets.embeddings.href`
-  (`https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/...`). The `gzd`, `year` and `month` columns of
-  the index are the partition values of that path.
+- Years: 2024, 2025; 2024-06 to 2025-06. Index:
+  `s3://us-west-2.opendata.source.coop/portolan-mirrors/clay-embeddings/s2-scene-2560m-1024d/index/year=*/items.parquet`.
+- Files: `https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/gzd=<cell>/year=<YYYY>/month=<MM>/...`,
+  2,383 of them, 129 MB on average.
+- Vectors: `FLOAT[1024]`, 2560 m chips.
 
-## Join keys
+## Particular to it
 
-- Index to files: `assets.embeddings.href`, one file per row.
-- `cell_id` (in the files) identifies a 2560 m Major TOM cell. It is the same value for the same cell in the 2560 m scene and aggregated collections. It is
-  opaque: not the Major TOM grid name.
-- `stac_item_id` is the Earth Search Sentinel-2 L2A item id. It joins
-  [LGND's scene table](https://data.source.coop/clay/lgnd-embeddings/rasters/collection=sentinel-2-l2a/stac.parquet) (`id` column; [README](https://data.source.coop/clay/lgnd-embeddings/rasters/README.md)) for the scene's
-  footprint and COG URLs.
-- LGND publishes each chip size and dimension as its own configuration. Do not compare
-  vectors across them.
+- `clay/lgnd-clay-v1-5-sentinel-2-l2a` is unlisted on Source Cooperative. Its README says "the LGND team plans to fix these data gaps and push embeddings for more time steps", and estimates the product "about ~99.7% complete".
+- `cell_id` is the same value for the same 2560 m cell in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md) and [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md); the [root README](../README.md#join-on-the-grid-cell) joins them.
+- A cell can have several rows in a month, one per scene that covers it: LGND embeds "the minimum number of scenes required to provide maximum spatial coverage while minimizing cloud cover" ([README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)).
+- The partition is LGND's "first 3 digits" of the MGRS tile: the grid zone (`13T`) for UTM zones 10 to 60, but zone, band and 100 km column (`1GE`) for zones 1 to 9. The density tiles draw those as narrow column strips.
+- LGND splits a partition into several files (`..._0.parquet`, `..._1.parquet`); the second style counts them.
+- Vectors have 1024 values, read from every file's footer. Cast with `embedding::FLOAT[1024]`.
 
-## CRS
+## Similarity search
 
-WGS 84 longitude and latitude (OGC:CRS84 in the files' `geo` metadata). `bbox` is in degrees.
-
-## Quirks
-
-- `embedding` is `FLOAT[]` in DuckDB. Cast to `FLOAT[1024]` before
-  `array_cosine_similarity`.
-- A file averages 129 MB. Filter on `bbox` and select only the columns you need.
-- `datetime` in the index is null; `start_datetime` and `end_datetime` bound the file's
-  acquisitions.
-- `file:checksum` is a CRC64NVME multihash (`e50208` + 8 bytes), the full-object checksum S3
-  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64.
-
-## Recipes
-
-Files and embeddings per year:
-
-```sql
-SET enable_progress_bar = false;
-SELECT year, count(*) AS files, sum("table:row_count") AS embeddings
-FROM read_parquet('https://data.source.coop/portolan-mirrors/clay-embeddings/s2-scene-2560m-1024d/index/year=2025/items.parquet')
-GROUP BY year;
-```
-
-Similarity search: the five chips near Boulder most like the one nearest the city centre,
-in 2025-06, the newest month with files that cover it:
+The five chips near Boulder most like the one nearest the city centre, in
+2025-06:
 
 ```sql
 SET enable_progress_bar = false;
@@ -72,4 +46,12 @@ ORDER BY similarity DESC
 LIMIT 5;
 ```
 
-`tests/test_doc_queries.py` runs every query in these documents against the publication.
+## Related
+
+- [s2-monthly-1280m-256d](../s2-monthly-1280m-256d/AGENTS.md): monthly, 1280 m, 256 dims.
+- [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/AGENTS.md): monthly, 2560 m, 1024 dims.
+
+## Provenance
+
+Listing of `clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/`, a HEAD per file (CRC64NVME) and every footer (rows, `bbox` and
+`datetime` statistics, vector length), by `tools/upstream.py`; rebuilt weekly by `sync.yml`.

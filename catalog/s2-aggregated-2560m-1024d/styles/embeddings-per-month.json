@@ -38,15 +38,15 @@
             "get",
             "per_month"
           ],
-          "#ffffcc",
+          "#edf8fb",
           8300,
-          "#a1dab4",
+          "#b3cde3",
           30000,
-          "#41b6c4",
+          "#8c96c6",
           60000,
-          "#2c7fb8",
+          "#8856a7",
           88000,
-          "#253494"
+          "#810f7c"
         ],
         "fill-opacity": 0.8,
         "fill-outline-color": "#555555"

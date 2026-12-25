@@ -224,9 +224,9 @@
         "thumbnail"
       ],
       "title": "Embeddings per month",
-      "description": "The default style at the full extent, over a light basemap.",
-      "file:size": 154742,
-      "file:checksum": "1220ab0e92f0beeec7a7e0e29f4dad9a94d7c9a766a5c9a6dc3ac56d72cf1455b50e"
+      "description": "The default style over a light basemap. The 3:2 world frame runs from about 73 S to 79 N, so cells nearer the poles are cut off.",
+      "file:size": 154805,
+      "file:checksum": "12202531198f987ce7adf3848163ea7f4c1852e92841a5abecce01e1aa43b7fc89fb"
     },
     "cells": {
       "href": "./cells.pmtiles",
@@ -236,8 +236,8 @@
       ],
       "title": "Partition cells (PMTiles, density)",
       "description": "Vector tiles, layer `cells`, zooms 0 to 6: one polygon per partition cell (689), with its embedding count, months, files and size.",
-      "file:size": 692772,
-      "file:checksum": "1220047e0981d138bf0394d5254ac4520bb59825c5527d92018a8a203b7384dae201"
+      "file:size": 692774,
+      "file:checksum": "12209b4d9e897d4935ba7cc7b41dfb474db86f157db2cdef0ef7eb0c1f5c7ea9b32e"
     },
     "style-embeddings-per-month": {
       "href": "./styles/embeddings-per-month.json",
@@ -249,18 +249,18 @@
       "title": "Embeddings per month",
       "description": "Each partition cell coloured by its embeddings per month (all its rows divided by the months it has files for), in five classes with breaks at 10,000, 32,000, 68,000, 100,000. Cells with more land hold more chips, so the map shows where the embeddings are.",
       "file:size": 1838,
-      "file:checksum": "1220b363f5199e178b3b9b5100b8e64ddb11e68ce4fb8f374ef0754ffb41dbf49b3b"
+      "file:checksum": "122065304cce218b6055075a8f692f06fc69540872b52055f65b80999de0e93c6000"
     },
-    "style-months-covered": {
-      "href": "./styles/months-covered.json",
+    "style-files-per-cell": {
+      "href": "./styles/files-per-cell.json",
       "type": "application/vnd.mapbox.style+json",
       "roles": [
         "style"
       ],
-      "title": "Months covered",
-      "description": "Each partition cell coloured by the number of months it has files for, with breaks at 2 months.",
-      "file:size": 1388,
-      "file:checksum": "1220c71a2bc83c6b3c5c53f40af288b035c35f4344e9dc9679752addead4ff09e568"
+      "title": "Files per cell",
+      "description": "Each partition cell coloured by the number of files LGND split it into, over all months, with breaks at 2, 4, 6 files.",
+      "file:size": 1501,
+      "file:checksum": "1220f63c888b4b806ec2def4ea1e4291890d5e9e3ad9270e47af9b225ca044f7110b"
     }
   },
   "links": [

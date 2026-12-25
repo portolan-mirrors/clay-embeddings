@@ -28,10 +28,10 @@ import build_catalog  # noqa: E402
 import build_footprints  # noqa: E402
 import build_index  # noqa: E402
 
-W, H = 1024, 683
+W, H = build_catalog.THUMB_W, build_catalog.THUMB_H
 HALF = 20037508.342789244
 R = 6378137.0
-CENTRE_LAT = 12.0
+CENTRE_LAT = build_catalog.THUMB_CENTRE_LAT
 MIN_COVER = 0.05
 BASEMAP = """<GDAL_WMS><Service name="TMS"><ServerUrl>https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${z}/${y}/${x}</ServerUrl></Service>
 <DataWindow><UpperLeftX>-20037508.34</UpperLeftX><UpperLeftY>20037508.34</UpperLeftY><LowerRightX>20037508.34</LowerRightX><LowerRightY>-20037508.34</LowerRightY><TileLevel>15</TileLevel><TileCountX>1</TileCountX><TileCountY>1</TileCountY><YOrigin>top</YOrigin></DataWindow>
@@ -74,7 +74,8 @@ def cells_layer(cid: str, bounds: list[float]) -> np.ndarray:
     draw = ImageDraw.Draw(img)
     steps = build_catalog.style_steps(cid)
     for feat in build_footprints.features(cid):
-        colour = build_catalog.step_colour(feat["properties"]["per_month"], steps)
+        colour = build_catalog.step_colour(feat["properties"]["per_month"], steps,
+                                           build_catalog.RAMPS[cid])
         ring = feat["geometry"]["coordinates"][0]
         draw.polygon([to_px(x, y, bounds) for x, y in ring], fill=hex_rgb(colour) + (210,),
                      outline=(85, 85, 85, 160))

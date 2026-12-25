@@ -1,55 +1,28 @@
 # AGENTS.md: s2-monthly-1280m-256d
 
-Every claim here is from LGND's READMEs or measured from the files.
+Monthly, 1280 m, 256 dims. Read the [catalog AGENTS.md](../AGENTS.md) first: it covers
+the index columns, CRS, checksums and casts that all three collections share.
 
-## Layout
+## This collection
 
-- One item per year, `<YYYY>/<YYYY>.json`, whose `index` asset is
-  `index/year=<YYYY>/items.parquet`: stac-geoparquet, one row per LGND file.
-- Years: 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026. Glob all of them with
-  `s3://us-west-2.opendata.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/index/year=*/items.parquet` and `hive_partitioning = true`.
-- LGND's files stay in their bucket, at `assets.embeddings.href`
-  (`https://data.source.coop/clay/lgnd-embeddings/monthly-aggregated/model_version=v1.5/collection=sentinel-2-l2a/chip_size=1280m/dims=256/...`). The `geohash`, `year` and `month` columns of
-  the index are the partition values of that path.
+- Years: 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026; 2017-01 to 2026-04. Index:
+  `s3://us-west-2.opendata.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/index/year=*/items.parquet`.
+- Files: `https://data.source.coop/clay/lgnd-embeddings/monthly-aggregated/model_version=v1.5/collection=sentinel-2-l2a/chip_size=1280m/dims=256/geohash=<cell>/year=<YYYY>/month=<MM>/...`,
+  52,565 of them, 183 MB on average.
+- Vectors: `FLOAT[256]`, 1280 m chips.
 
-## Join keys
+## Particular to it
 
-- Index to files: `assets.embeddings.href`, one file per row.
-- `cell_id` (in the files) identifies a 1280 m Major TOM cell. The 2560 m collections use another grid, so their `cell_id` values differ. It is
-  opaque: not the Major TOM grid name.
-- `stac_item_id` is the Earth Search Sentinel-2 L2A item id. It joins
-  [LGND's scene table](https://data.source.coop/clay/lgnd-embeddings/rasters/collection=sentinel-2-l2a/stac.parquet) (`id` column; [README](https://data.source.coop/clay/lgnd-embeddings/rasters/README.md)) for the scene's
-  footprint and COG URLs.
-- LGND publishes each chip size and dimension as its own configuration. Do not compare
-  vectors across them.
+- Some months have far fewer files than the others (under 60 % of the median): 2021-04 (274 files), 2021-05 (242 files), 2021-06 (239 files), 2021-07 (240 files), 2021-08 (263 files), 2024-06 (229 files), 2025-06 (238 files). LGND does not say why.
+- `cell_id` here is a 1280 m cell. The 2560 m collections use another grid, so do not join them to this one on `cell_id`.
+- LGND's `lgnd-embeddings` also has a `chip_size=2560m/dims=1024` partition. On 2026-12-25 it held 972 files; the 12 this mirror sampled hold 256-value vectors and a null `chips_id`, not what the path says, so it is left out. The 1024-value 2560 m embeddings are in [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md).
+- The `scene-level/` folder of `lgnd-embeddings` is "COMING SOON" in LGND's [README](https://data.source.coop/clay/lgnd-embeddings/README.md), so it is not indexed.
+- Vectors have 256 values, read from every file's footer. Cast with `embedding::FLOAT[256]`.
 
-## CRS
+## Similarity search
 
-WGS 84 longitude and latitude (OGC:CRS84 in the files' `geo` metadata). `bbox` is in degrees.
-
-## Quirks
-
-- `embedding` is `FLOAT[]` in DuckDB. Cast to `FLOAT[256]` before
-  `array_cosine_similarity`.
-- A file averages 183 MB. Filter on `bbox` and select only the columns you need.
-- `datetime` in the index is null; `start_datetime` and `end_datetime` bound the file's
-  acquisitions.
-- `file:checksum` is a CRC64NVME multihash (`e50208` + 8 bytes), the full-object checksum S3
-  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64.
-
-## Recipes
-
-Files and embeddings per year:
-
-```sql
-SET enable_progress_bar = false;
-SELECT year, count(*) AS files, sum("table:row_count") AS embeddings
-FROM read_parquet('https://data.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/index/year=2026/items.parquet')
-GROUP BY year;
-```
-
-Similarity search: the five chips near Boulder most like the one nearest the city centre,
-in 2026-04, the newest month with files that cover it:
+The five chips near Boulder most like the one nearest the city centre, in
+2026-04:
 
 ```sql
 SET enable_progress_bar = false;
@@ -68,4 +41,12 @@ ORDER BY similarity DESC
 LIMIT 5;
 ```
 
-`tests/test_doc_queries.py` runs every query in these documents against the publication.
+## Related
+
+- [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/AGENTS.md): monthly, 2560 m, 1024 dims.
+- [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/AGENTS.md): per scene, 2560 m, 1024 dims.
+
+## Provenance
+
+Listing of `clay/lgnd-embeddings/monthly-aggregated/model_version=v1.5/collection=sentinel-2-l2a/chip_size=1280m/dims=256/`, a HEAD per file (CRC64NVME) and every footer (rows, `bbox` and
+`datetime` statistics, vector length), by `tools/upstream.py`; rebuilt weekly by `sync.yml`.

@@ -243,10 +243,12 @@ def build(cid: str) -> dict:
         set_header(tmp, [min(tiled[0], box[0]), min(tiled[1], box[1]),
                          max(tiled[2], box[2]), max(tiled[3], box[3])], CENTRE)
         shutil.move(str(tmp), str(out))
-    per_month = sorted(f["properties"]["per_month"] for f in feats)
+    def quintiles(attr):
+        v = sorted(f["properties"][attr] for f in feats)
+        return [v[int(q * (len(v) - 1))] for q in (0.2, 0.4, 0.6, 0.8)]
     info = {"features": len(feats), "layer": LAYER, **header(out),
-            "per_month_quantiles": [per_month[int(q * (len(per_month) - 1))]
-                                    for q in (0.2, 0.4, 0.6, 0.8)],
+            "per_month_quantiles": quintiles("per_month"),
+            "quantiles": {a: quintiles(a) for a in ("months", "gb", "files")},
             "max_months": max(f["properties"]["months"] for f in feats),
             "size": out.stat().st_size, "sha256": build_index.sha256_file(out)}
     state["footprints"] = info

@@ -2,55 +2,35 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/clay-embeddings/s2-scene-2560m-1024d/collection.json) · [Source repository](https://github.com/portolan-mirrors/clay-embeddings) · [Report a problem](https://github.com/portolan-mirrors/clay-embeddings/issues) · [Hosting repository](https://source.coop/portolan-mirrors/clay-embeddings)
 
-An index of LGND's [Clay v1.5](https://madewithclay.org/) embeddings of Sentinel-2 L2A imagery in
-[clay/lgnd-clay-v1-5-sentinel-2-l2a](https://source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a): one embedding per 2560 m Major TOM cell per selected Sentinel-2 scene (the `scene` product), for June 2024 and June 2025. Each embedding is a vector of
-1024 float32 values for one 2560 m chip of the
-[Major TOM](https://arxiv.org/abs/2402.12095) grid. In all, 77,910,487 embeddings in
-2,383 GeoParquet files (306.8 GB), 2024-06 to 2025-06. The files stay in
-LGND's bucket. This catalog adds a stac-geoparquet index per year, with every file's row count,
-box and checksum, and density tiles. Read [AGENTS.md](AGENTS.md) before you query.
+An index of LGND's [Clay v1.5](https://madewithclay.org/) embeddings in
+[clay/lgnd-clay-v1-5-sentinel-2-l2a](https://source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a): one embedding per 2560 m Major TOM cell per selected Sentinel-2 scene (the `scene` product), for June 2024 and June 2025, computed from Sentinel-2 L2A scenes of the AWS `sentinel-cogs` bucket ([LGND's README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)). In all,
+77,910,487 vectors of 1024 values in 2,383 GeoParquet files
+(306.8 GB). The files stay in LGND's bucket. This catalog adds a stac-geoparquet index
+per year and density tiles. The [catalog README](../README.md) explains the embeddings and the
+columns of the files. Read [AGENTS.md](AGENTS.md) before you query.
 
 ![Embeddings per month](thumbnail.png)
-
-## What the data is
-
-An embedding is a vector that a neural network computes for a small patch of an image. Patches
-that look alike get vectors that are close together, so the vectors support "find more places
-like this one" searches and small classifiers without running a model. LGND ran the open
-[Clay v1.5](https://clay-foundation.github.io/model/) foundation model over Sentinel-2 L2A scenes from the AWS
-`sentinel-cogs` bucket ([LGND's README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)).
 
 | Year | Months | Files | Embeddings | Size | Index |
 |---|---|---:|---:|---:|---|
 | 2024 | 06 | 1,190 | 38,866,241 | 153.1 GB | [items.parquet](https://data.source.coop/portolan-mirrors/clay-embeddings/s2-scene-2560m-1024d/index/year=2024/items.parquet) |
 | 2025 | 06 | 1,193 | 39,044,246 | 153.8 GB | [items.parquet](https://data.source.coop/portolan-mirrors/clay-embeddings/s2-scene-2560m-1024d/index/year=2025/items.parquet) |
 
-LGND's layout under `clay/lgnd-clay-v1-5-sentinel-2-l2a/`: `scene/gzd=<GZD>/year=<YYYY>/month=<MM>/data_<...>.parquet`. The spatial partition is a
+LGND's layout under `clay/lgnd-clay-v1-5-sentinel-2-l2a/`: `scene/gzd=<GZD>/year=<YYYY>/month=<MM>/data_<...>.parquet`. The spatial partition (`gzd`) is a
 MGRS grid zone designator, such as `13T`. LGND takes "the first 3 digits" of the MGRS tile, so for UTM zones 1 to 9 it also holds the 100 km column letter, such as `1GE`.
 
-## The embedding files
+## What is particular to this collection
 
-GeoParquet 1.1, ZSTD, Hilbert-ordered, with a `bbox` covering column (LGND's README and the
-files' own footers). The columns:
-
-| Column | Type | Meaning |
-|---|---|---|
-| `chips_id` | string | Spatio-temporally unique id of the embedding. |
-| `cell_id` | string | Spatially unique id of the Major TOM cell: a 32-character hex string. LGND does not say how it is derived, and it is not the Major TOM grid name (such as `433U_1006R`). |
-| `rasters_id` | string | LGND's internal id of the source raster. |
-| `stac_item_id` | string | Id of the Sentinel-2 L2A scene in Element 84's Earth Search, for example `S2B_13TDE_20240629_0_L2A`. |
-| `collection` | string | `sentinel-2-l2a`. |
-| `datetime` | timestamp with time zone | Acquisition time of the scene. |
-| `embedding` | list<float32> | 1024 float32 values, the Clay v1.5 embedding |
-| `bbox` | struct<xmin, ymin, xmax, ymax> | Box of the chip, the GeoParquet covering. |
-| `geometry` | WKB polygon, OGC:CRS84 | Footprint of the chip. |
-
-DuckDB reads `embedding` as `FLOAT[]`. Cast it to `FLOAT[1024]` for the array
-functions. The vectors are raw model outputs: use cosine similarity, or normalise first.
+- `clay/lgnd-clay-v1-5-sentinel-2-l2a` is unlisted on Source Cooperative. Its README says "the LGND team plans to fix these data gaps and push embeddings for more time steps", and estimates the product "about ~99.7% complete".
+- `cell_id` is the same value for the same 2560 m cell in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md) and [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md); the [root README](../README.md#join-on-the-grid-cell) joins them.
+- A cell can have several rows in a month, one per scene that covers it: LGND embeds "the minimum number of scenes required to provide maximum spatial coverage while minimizing cloud cover" ([README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)).
+- The partition is LGND's "first 3 digits" of the MGRS tile: the grid zone (`13T`) for UTM zones 10 to 60, but zone, band and 100 km column (`1GE`) for zones 1 to 9. The density tiles draw those as narrow column strips.
+- LGND splits a partition into several files (`..._0.parquet`, `..._1.parquet`); the second style counts them.
+- Vectors have 1024 values, read from every file's footer. Cast with `embedding::FLOAT[1024]`.
 
 ## Find and read embeddings
 
-The index says which files cover a place. Files near Boulder, Colorado, in 2025:
+Files near Boulder, Colorado, in 2025, from the index:
 
 ```sql
 SET enable_progress_bar = false;
@@ -60,8 +40,8 @@ WHERE bbox.xmin < -105.2 AND bbox.xmax > -105.3 AND bbox.ymin < 40.05 AND bbox.y
 ORDER BY id;
 ```
 
-Then read only the chips you need from the newest month's files. DuckDB uses the `bbox` statistics to skip
-row groups:
+The chips of 2025-06 there. DuckDB skips row groups by their `bbox`
+statistics:
 
 ```sql
 SET enable_progress_bar = false;
@@ -75,35 +55,21 @@ WHERE bbox.xmin > -105.3 AND bbox.xmax < -105.2 AND bbox.ymin > 40.0 AND bbox.ym
 LIMIT 5;
 ```
 
-[AGENTS.md](AGENTS.md) has a similarity search and the join on `cell_id`.
+[AGENTS.md](AGENTS.md) has a similarity search over these files.
 
 ## Styles
 
 | Style | What it shows |
 |---|---|
 | Embeddings per month (default) | Each partition cell coloured by its embeddings per month (all its rows divided by the months it has files for), in five classes with breaks at 10,000, 32,000, 68,000, 100,000. Cells with more land hold more chips, so the map shows where the embeddings are. |
-| Months covered | Each partition cell coloured by the number of months it has files for, with breaks at 2 months. |
+| Files per cell | Each partition cell coloured by the number of files LGND split it into, over all months, with breaks at 2, 4, 6 files. |
 
 ## Licence and attribution
 
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode), per LGND's README: "This product is licensed under CC BY 4.0".
-Credit "Clay v1.5 embeddings by LGND (lgnd.ai), CC BY 4.0. Contains modified Copernicus Sentinel data."
-
-## Known limitations
-
-- `cell_id` is a 32-character hex id, not the Major TOM grid name, and LGND does not say how it
-  is built. It joins rows of the same chip size within LGND's products, but not to Major TOM's
-  own `grid_cell` column. Join to Major TOM by geometry instead.
-- Upstream files are linked in place: if LGND replaces one, its `file:checksum` here is stale
-  until the next weekly sync.
-- LGND: "For each MGRS tile, we embed the minimum number of scenes required to provide maximum spatial coverage while minimizing cloud cover" ([README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)). A cell can have more than one row in a month, one per scene that covers it.
-- `clay/lgnd-clay-v1-5-sentinel-2-l2a` is unlisted on Source Cooperative. LGND's README there says "the LGND team plans to fix these data gaps and push embeddings for more time steps"; its newer public product is [lgnd-embeddings](https://source.coop/clay/lgnd-embeddings), indexed in [s2-monthly-1280m-256d](../s2-monthly-1280m-256d/README.md).
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode), per LGND's [README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md): "This product is licensed under CC BY 4.0". Credit "Clay v1.5 embeddings by LGND (lgnd.ai), CC BY 4.0. Contains modified Copernicus Sentinel data."
 
 ## Provenance
 
-Built by [`tools/`](https://github.com/portolan-mirrors/clay-embeddings/tree/main/tools) from an anonymous listing of
-`s3://us-west-2.opendata.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/`, a HEAD request per file for its
-CRC64NVME checksum, and a read of every file's Parquet footer (row count, `bbox` and
-`datetime` statistics). A [weekly sync](https://github.com/portolan-mirrors/clay-embeddings/blob/main/.github/workflows/sync.yml) repeats
-the listing and rereads only files whose ETag or size changed. Tracking issue:
-[portolan-data#173](https://github.com/portolan-sdi/portolan-data/issues/173).
+An anonymous listing of `s3://us-west-2.opendata.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/`
+(2,383 files), a HEAD request per file for its CRC64NVME checksum and a read of every
+footer, by [`tools/`](https://github.com/portolan-mirrors/clay-embeddings/tree/main/tools). Tracking issue: [portolan-data#173](https://github.com/portolan-sdi/portolan-data/issues/173).

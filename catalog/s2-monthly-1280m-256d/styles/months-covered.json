@@ -2,8 +2,8 @@
   "version": 8,
   "name": "Months covered",
   "metadata": {
-    "description": "Each partition cell coloured by the number of months it has files for, with breaks at 22, 45, 67, 90 months.",
-    "portolan:description": "Each partition cell coloured by the number of months it has files for, with breaks at 22, 45, 67, 90 months."
+    "description": "Each partition cell coloured by the number of months it has files for, with breaks at 56, 87, 99, 110 months.",
+    "portolan:description": "Each partition cell coloured by the number of months it has files for, with breaks at 56, 87, 99, 110 months."
   },
   "sources": {
     "basemap": {
@@ -39,13 +39,13 @@
             "months"
           ],
           "#fee5d9",
-          22,
+          56,
           "#fcae91",
-          45,
+          87,
           "#fb6a4a",
-          67,
+          99,
           "#de2d26",
-          90,
+          110,
           "#a50f15"
         ],
         "fill-opacity": 0.8,

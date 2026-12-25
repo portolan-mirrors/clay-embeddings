@@ -46,8 +46,24 @@ LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/legalcode"
 BASEMAP_URL = ("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/"
                "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}")
 BASEMAP_ATTR = "Esri, HERE, Garmin, (c) OpenStreetMap contributors"
-RAMP = ["#ffffcc", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"]
-MONTH_RAMP = ["#fee5d9", "#fcae91", "#fb6a4a", "#de2d26", "#a50f15"]
+# Each collection's default style has its own ColorBrewer ramp, so the three
+# maps (and thumbnails) cannot be mistaken for one another.
+RAMPS = {
+    "s2-monthly-1280m-256d": ["#ffffcc", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"],   # YlGnBu
+    "s2-aggregated-2560m-1024d": ["#edf8fb", "#b3cde3", "#8c96c6", "#8856a7", "#810f7c"],  # BuPu
+    "s2-scene-2560m-1024d": ["#ffffd4", "#fed98e", "#fe9929", "#d95f0e", "#993404"],  # YlOrBr
+}
+SECOND_RAMP = ["#fee5d9", "#fcae91", "#fb6a4a", "#de2d26", "#a50f15"]   # Reds
+# The second style shows another attribute of the cells: the months covered
+# where there are many months, otherwise the volume or the file count.
+SECOND = {
+    "s2-monthly-1280m-256d": ("months-covered", "months", "Months covered",
+                              "the number of months it has files for", "months"),
+    "s2-aggregated-2560m-1024d": ("size-per-cell", "gb", "Size per cell",
+                                  "the total size of its files", "GB"),
+    "s2-scene-2560m-1024d": ("files-per-cell", "files", "Files per cell",
+                             "the number of files LGND split it into, over all months", "files"),
+}
 LGND_README = "https://data.source.coop/clay/lgnd-embeddings/README.md"
 OLD_README = "https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md"
 MONTHLY_README = "https://data.source.coop/clay/lgnd-embeddings/monthly-aggregated/README.md"
@@ -55,6 +71,8 @@ RASTERS = ("https://data.source.coop/clay/lgnd-embeddings/rasters/collection=sen
            "stac.parquet")
 RASTERS_README = "https://data.source.coop/clay/lgnd-embeddings/rasters/README.md"
 CLAY_SITE = "https://madewithclay.org/"
+# The thumbnail frame (make_thumbnail.py): the world in Web Mercator at 3:2.
+THUMB_W, THUMB_H, THUMB_CENTRE_LAT = 1024, 683, 12.0
 CLAY_DOCS = "https://clay-foundation.github.io/model/"
 MAJOR_TOM = "https://huggingface.co/Major-TOM"
 MAJOR_TOM_PAPER = "https://arxiv.org/abs/2402.12095"
@@ -149,16 +167,20 @@ def style_steps(cid: str) -> list[int]:
     return steps
 
 
-def step_colour(value: float, steps: list[int]) -> str:
+def step_colour(value: float, steps: list[int], ramp: list[str]) -> str:
     i = sum(value >= s for s in steps)
-    return RAMP[i]
+    return ramp[i]
 
 
-def month_steps(cid: str) -> list[int]:
-    top = load_state(cid)["footprints"]["max_months"]
-    if top <= 5:
-        return list(range(2, top + 1))
-    return sorted({max(2, round(top * f)) for f in (0.2, 0.4, 0.6, 0.8)})
+def second_steps(cid: str) -> list[float]:
+    """Breaks of the second style: quintiles of its attribute, from the tiles' state."""
+    q = load_state(cid)["footprints"]["quantiles"][SECOND[cid][1]]
+    steps: list[float] = []
+    for v in q:
+        v = round(v, 1) if SECOND[cid][1] == "gb" else int(v)
+        if not steps or v > steps[-1]:
+            steps.append(v)
+    return steps
 
 
 def totals(state: dict) -> dict:
@@ -171,6 +193,18 @@ def totals(state: dict) -> dict:
             "months": sum(len(p["months"]) for p in ps),
             "source_modified": max(p["source_modified"] for p in ps),
             "updated": max(p["updated"] for p in ps)}
+
+
+def frame_lats() -> tuple[float, float]:
+    """South and north edges of the thumbnail frame, in degrees."""
+    import math
+    r, half = 6378137.0, 20037508.342789244
+    cy = r * math.log(math.tan(math.pi / 4 + math.radians(THUMB_CENTRE_LAT) / 2))
+    hh = half * THUMB_H / THUMB_W
+
+    def lat(y):
+        return math.degrees(2 * math.atan(math.exp(y / r)) - math.pi / 2)
+    return lat(cy - hh), lat(cy + hh)
 
 
 def union(a: list[float], b: list[float]) -> list[float]:
@@ -314,7 +348,7 @@ def index_columns(cid: str) -> list[dict]:
 
 
 UPSTREAM_COLUMNS = [
-    ("chips_id", "string", None),
+    ("chips_id", "string", "Spatio-temporally unique id of the embedding."),
     ("cell_id", "string", "Spatially unique id of the Major TOM cell: a 32-character hex "
                           "string. LGND does not say how it is derived, and it is not the "
                           "Major TOM grid name (such as `433U_1006R`)."),
@@ -323,7 +357,8 @@ UPSTREAM_COLUMNS = [
                                "for example `S2B_13TDE_20240629_0_L2A`."),
     ("collection", "string", "`sentinel-2-l2a`."),
     ("datetime", "timestamp with time zone", "Acquisition time of the scene."),
-    ("embedding", "list<float32>", None),
+    ("embedding", "list<float32>", "The Clay v1.5 vector: 256 values for 1280 m chips, 1024 "
+                                   "for 2560 m chips."),
     ("bbox", "struct<xmin, ymin, xmax, ymax>", "Box of the chip, the GeoParquet covering."),
     ("geometry", "WKB polygon, OGC:CRS84", "Footprint of the chip."),
 ]
@@ -352,8 +387,9 @@ def style_doc(cid: str, name: str, description: str, paint: dict) -> dict:
 
 def styles(cid: str) -> dict[str, dict]:
     steps = style_steps(cid)
-    expr = ["step", ["get", "per_month"], RAMP[0]]
-    for s, c in zip(steps, RAMP[1:]):
+    ramp = RAMPS[cid]
+    expr = ["step", ["get", "per_month"], ramp[0]]
+    for s, c in zip(steps, ramp[1:]):
         expr += [s, c]
     per_month = style_doc(
         cid, "Embeddings per month",
@@ -362,16 +398,17 @@ def styles(cid: str) -> dict[str, dict]:
         "Cells with more land hold more chips, so the map shows where the embeddings are.",
         {"fill-color": expr, "fill-opacity": 0.8, "fill-outline-color": "#555555"})
     out = {"embeddings-per-month": per_month}
-    msteps = month_steps(cid)
-    if msteps:
-        mexpr = ["step", ["get", "months"], MONTH_RAMP[0]]
-        for s, c in zip(msteps, MONTH_RAMP[1:]):
-            mexpr += [s, c]
-        out["months-covered"] = style_doc(
-            cid, "Months covered",
-            "Each partition cell coloured by the number of months it has files for, with "
-            f"breaks at {', '.join(str(s) for s in msteps)} months.",
-            {"fill-color": mexpr, "fill-opacity": 0.8, "fill-outline-color": "#555555"})
+    key, attr, name, what_text, unit = SECOND[cid]
+    ssteps = second_steps(cid)
+    if ssteps:
+        sexpr = ["step", ["get", attr], SECOND_RAMP[0]]
+        for s, c in zip(ssteps, SECOND_RAMP[1:]):
+            sexpr += [s, c]
+        out[key] = style_doc(
+            cid, name,
+            f"Each partition cell coloured by {what_text}, with breaks at "
+            f"{', '.join(str(s) for s in ssteps)} {unit}.",
+            {"fill-color": sexpr, "fill-opacity": 0.8, "fill-outline-color": "#555555"})
     return out
 
 
@@ -449,8 +486,11 @@ def collection(cid: str, state: dict) -> dict:
     assets = {
         "thumbnail": {"href": "./thumbnail.png", "type": "image/png", "roles": ["thumbnail"],
                       "title": "Embeddings per month",
-                      "description": "The default style at the full extent, over a light "
-                                     "basemap.", **file_props(cdir / "thumbnail.png")},
+                      "description": "The default style over a light basemap. The 3:2 world "
+                                     "frame runs from about {:.0f} S to {:.0f} N, so cells "
+                                     "nearer the poles are cut off.".format(
+                                         -frame_lats()[0], frame_lats()[1]),
+                      **file_props(cdir / "thumbnail.png")},
         "cells": {"href": "./cells.pmtiles", "type": "application/vnd.pmtiles",
                   "roles": ["visual"], "title": "Partition cells (PMTiles, density)",
                   "description": f"Vector tiles, layer `cells`, zooms 0 to {fp['maxzoom']}: "
@@ -598,6 +638,70 @@ def header_links(path: str) -> str:
             f"[Report a problem]({REPO}/issues) · [Hosting repository]({HOSTING})")
 
 
+def thin_months(cid: str, state: dict) -> list[str]:
+    """Months with under 60 % of the median number of files: partial coverage."""
+    counts: dict[str, int] = {}
+    for f in upstream.load(cid):
+        k = f"{f['year']}-{f['month']:02d}"
+        counts[k] = counts.get(k, 0) + 1
+    if len(counts) < 5:
+        return []
+    med = sorted(counts.values())[len(counts) // 2]
+    return [f"{k} ({v} files)" for k, v in sorted(counts.items()) if v < 0.6 * med]
+
+
+def licence_line(cid: str) -> str:
+    if META[cid]["product"] == "clay/lgnd-embeddings":
+        return (f"[CC BY 4.0]({LICENSE_URL}), per LGND's [README]({LGND_README}): \"All products "
+                "are licensed under CC BY 4.0\".")
+    return (f"[CC BY 4.0]({LICENSE_URL}), per LGND's [README]({OLD_README}): \"This product is "
+            "licensed under CC BY 4.0\".")
+
+
+def specifics(cid: str, state: dict) -> list[str]:
+    """What is true of this collection and not of the others."""
+    src = upstream.SOURCES[cid]
+    out = []
+    if cid == "s2-monthly-1280m-256d":
+        thin = thin_months(cid, state)
+        if thin:
+            out.append("Some months have far fewer files than the others (under 60 % of the "
+                       f"median): {', '.join(thin)}. LGND does not say why.")
+        out.append("`cell_id` here is a 1280 m cell. The 2560 m collections use another grid, "
+                   "so do not join them to this one on `cell_id`.")
+        out.append("LGND's `lgnd-embeddings` also has a `chip_size=2560m/dims=1024` partition. "
+                   "On 2026-12-25 it held 972 files; the 12 this mirror sampled hold 256-value "
+                   "vectors and a null `chips_id`, not what the path says, so it is left out. The "
+                   "1024-value 2560 m embeddings are in "
+                   "[s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md).")
+        out.append("The `scene-level/` folder of `lgnd-embeddings` is \"COMING SOON\" in LGND's "
+                   f"[README]({LGND_README}), so it is not indexed.")
+    else:
+        out.append(f"`{META[cid]['product']}` is unlisted on Source Cooperative. Its README "
+                   "says \"the LGND team plans to fix these data gaps and push embeddings for "
+                   "more time steps\", and estimates the product \"about ~99.7% complete\".")
+        out.append("`cell_id` is the same value for the same 2560 m cell in "
+                   "[s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md) and "
+                   "[s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md); the "
+                   "[root README](../README.md#join-on-the-grid-cell) joins them.")
+    if cid == "s2-aggregated-2560m-1024d":
+        out.append("One row per cell per month: LGND selects \"one representative embedding "
+                   f"per month for each MajorTOM cell\" ([README]({OLD_README})). "
+                   "`stac_item_id` names the scene it chose.")
+    if cid == "s2-scene-2560m-1024d":
+        out.append("A cell can have several rows in a month, one per scene that covers it: "
+                   "LGND embeds \"the minimum number of scenes required to provide maximum "
+                   f"spatial coverage while minimizing cloud cover\" ([README]({OLD_README})).")
+        out.append("The partition is LGND's \"first 3 digits\" of the MGRS tile: the grid zone "
+                   "(`13T`) for UTM zones 10 to 60, but zone, band and 100 km column (`1GE`) for "
+                   "zones 1 to 9. The density tiles draw those as narrow column strips.")
+        out.append("LGND splits a partition into several files (`..._0.parquet`, "
+                   "`..._1.parquet`); the second style counts them.")
+    out.append(f"Vectors have {src['dims']} values, read from every file's footer. Cast with "
+               f"`embedding::FLOAT[{src['dims']}]`.")
+    return out
+
+
 def collection_readme(cid: str, state: dict) -> str:
     m = META[cid]
     src = upstream.SOURCES[cid]
@@ -609,80 +713,41 @@ def collection_readme(cid: str, state: dict) -> str:
         f"| {y} | {', '.join(f'{x:02d}' for x in p['months'])} | {fmt(p['files'])} | "
         f"{fmt(p['rows'])} | {tb(p['bytes'])} | [items.parquet]({index_url(cid, y)}) |"
         for y, p in sorted(state["periods"].items()))
-    cols = "\n".join(
-        f"| `{n}` | {ty} | {m['chips_id'] if n == 'chips_id' else (f'{src['dims']} float32 values, the Clay v1.5 embedding' if n == 'embedding' else d)} |"
-        for n, ty, d in UPSTREAM_COLUMNS)
     style_rows = "\n".join(
         f"| {doc['name']}{' (default)' if i == 0 else ''} | {doc['metadata']['description']} |"
         for i, doc in enumerate(styles(cid).values()))
-    scene_note = ""
-    if cid == "s2-scene-2560m-1024d":
-        scene_note = (
-            "\n- LGND: \"For each MGRS tile, we embed the minimum number of scenes required to "
-            "provide maximum spatial coverage while minimizing cloud cover\" "
-            f"([README]({OLD_README})). A cell can have more than one row in a month, one per "
-            "scene that covers it.")
-    if cid == "s2-monthly-1280m-256d":
-        extra_limits = (
-            "\n- LGND's `lgnd-embeddings` also has a `chip_size=2560m/dims=1024` partition "
-            "(June 2024 and June 2025, 972 files). The 12 of them this mirror sampled hold "
-            "256-value vectors and a null `chips_id`, not what the path says, so this catalog "
-            "leaves it out. The 1024-value "
-            "2560 m embeddings are in the [aggregated](../s2-aggregated-2560m-1024d/README.md) "
-            "and [scene](../s2-scene-2560m-1024d/README.md) collections."
-            "\n- The `scene-level/` folder of `lgnd-embeddings` is \"COMING SOON\" in LGND's "
-            "README and was still being written in December 2026, so it is not indexed.")
-    else:
-        extra_limits = (
-            f"\n- `{m['product']}` is unlisted on Source Cooperative. LGND's README there says "
-            "\"the LGND team plans to fix these data gaps and push embeddings for more time "
-            "steps\"; its newer public product is "
-            "[lgnd-embeddings](https://source.coop/clay/lgnd-embeddings), indexed in "
-            "[s2-monthly-1280m-256d](../s2-monthly-1280m-256d/README.md).")
+    notes = "\n".join(f"- {n}" for n in specifics(cid, state))
+    source = (f"from Sentinel-2 L2A scenes that LGND's [scene table]({RASTERS_README}) lists with "
+              "their COG URLs" if m["product"] == "clay/lgnd-embeddings" else
+              "from Sentinel-2 L2A scenes of the AWS `sentinel-cogs` bucket "
+              f"([LGND's README]({OLD_README}))")
     return f"""# {m['title']}
 
 {header_links(f'{cid}/collection.json')}
 
-An index of LGND's [Clay v1.5]({CLAY_SITE}) embeddings of Sentinel-2 L2A imagery in
-[{m['product']}]({m['product_url']}): {what(cid, state)}. Each embedding is a vector of
-{src['dims']} float32 values for one {src['chip_m']} m chip of the
-[Major TOM]({MAJOR_TOM_PAPER}) grid. In all, {fmt(t['rows'])} embeddings in
-{fmt(t['files'])} GeoParquet files ({tb(t['bytes'])}), {month_span(state)}. The files stay in
-LGND's bucket. This catalog adds a stac-geoparquet index per year, with every file's row count,
-box and checksum, and density tiles. Read [AGENTS.md](AGENTS.md) before you query.
+An index of LGND's [Clay v1.5]({CLAY_SITE}) embeddings in
+[{m['product']}]({m['product_url']}): {what(cid, state)}, computed {source}. In all,
+{fmt(t['rows'])} vectors of {src['dims']} values in {fmt(t['files'])} GeoParquet files
+({tb(t['bytes'])}). The files stay in LGND's bucket. This catalog adds a stac-geoparquet index
+per year and density tiles. The [catalog README](../README.md) explains the embeddings and the
+columns of the files. Read [AGENTS.md](AGENTS.md) before you query.
 
 ![Embeddings per month](thumbnail.png)
-
-## What the data is
-
-An embedding is a vector that a neural network computes for a small patch of an image. Patches
-that look alike get vectors that are close together, so the vectors support "find more places
-like this one" searches and small classifiers without running a model. LGND ran the open
-[Clay v1.5]({CLAY_DOCS}) foundation model over Sentinel-2 L2A scenes from the AWS
-`sentinel-cogs` bucket ([LGND's README]({OLD_README})).
 
 | Year | Months | Files | Embeddings | Size | Index |
 |---|---|---:|---:|---:|---|
 {rows}
 
-LGND's layout under `{m['product']}/`: `{m['layout']}`. The spatial partition is a
+LGND's layout under `{m['product']}/`: `{m['layout']}`. The spatial partition (`{src['cell']}`) is a
 {m['cell_doc']}.
 
-## The embedding files
+## What is particular to this collection
 
-GeoParquet 1.1, ZSTD, Hilbert-ordered, with a `bbox` covering column (LGND's README and the
-files' own footers). The columns:
-
-| Column | Type | Meaning |
-|---|---|---|
-{cols}
-
-DuckDB reads `embedding` as `FLOAT[]`. Cast it to `FLOAT[{src['dims']}]` for the array
-functions. The vectors are raw model outputs: use cosine similarity, or normalise first.
+{notes}
 
 ## Find and read embeddings
 
-The index says which files cover a place. Files near Boulder, Colorado, in {y0}:
+Files near Boulder, Colorado, in {y0}, from the index:
 
 ```sql
 SET enable_progress_bar = false;
@@ -692,8 +757,8 @@ WHERE bbox.xmin < -105.2 AND bbox.xmax > -105.3 AND bbox.ymin < 40.05 AND bbox.y
 ORDER BY id;
 ```
 
-Then read only the chips you need from the newest month's files. DuckDB uses the `bbox` statistics to skip
-row groups:
+The chips of {ex[0]['year']}-{ex[0]['month']:02d} there. DuckDB skips row groups by their `bbox`
+statistics:
 
 ```sql
 SET enable_progress_bar = false;
@@ -703,7 +768,7 @@ WHERE bbox.xmin > -105.3 AND bbox.xmax < -105.2 AND bbox.ymin > 40.0 AND bbox.ym
 LIMIT 5;
 ```
 
-[AGENTS.md](AGENTS.md) has a similarity search and the join on `cell_id`.
+[AGENTS.md](AGENTS.md) has a similarity search over these files.
 
 ## Styles
 
@@ -713,91 +778,45 @@ LIMIT 5;
 
 ## Licence and attribution
 
-[CC BY 4.0]({LICENSE_URL}), per LGND's README: "This product is licensed under CC BY 4.0".
-Credit "{ATTRIBUTION}"
-
-## Known limitations
-
-- `cell_id` is a 32-character hex id, not the Major TOM grid name, and LGND does not say how it
-  is built. It joins rows of the same chip size within LGND's products, but not to Major TOM's
-  own `grid_cell` column. Join to Major TOM by geometry instead.
-- Upstream files are linked in place: if LGND replaces one, its `file:checksum` here is stale
-  until the next weekly sync.{scene_note}{extra_limits}
+{licence_line(cid)} Credit "{ATTRIBUTION}"
 
 ## Provenance
 
-Built by [`tools/`]({REPO}/tree/main/tools) from an anonymous listing of
-`s3://us-west-2.opendata.source.coop/{src['prefix']}`, a HEAD request per file for its
-CRC64NVME checksum, and a read of every file's Parquet footer (row count, `bbox` and
-`datetime` statistics). A [weekly sync]({REPO}/blob/main/.github/workflows/sync.yml) repeats
-the listing and rereads only files whose ETag or size changed. Tracking issue:
-[portolan-data#173]({ISSUE}).
+An anonymous listing of `s3://us-west-2.opendata.source.coop/{src['prefix']}`
+({fmt(t['files'])} files), a HEAD request per file for its CRC64NVME checksum and a read of every
+footer, by [`tools/`]({REPO}/tree/main/tools). Tracking issue: [portolan-data#173]({ISSUE}).
 """
 
 
 def collection_agents(cid: str, state: dict) -> str:
     src = upstream.SOURCES[cid]
     years = sorted(state["periods"])
-    y0 = years[-1]
-    cell = src["cell"]
     t = totals(state)
     mean_mb = t["bytes"] / t["files"] / 1e6
     ex = covering(cid)
-    cell_note = ("It is the same value for the same cell in the 2560 m scene and aggregated "
-                 "collections." if src["chip_m"] == 2560 else
-                 "The 2560 m collections use another grid, so their `cell_id` values differ.")
+    related = "\n".join(f"- [{o}](../{o}/AGENTS.md): {META[o]['short']}."
+                        for o in upstream.COLLECTIONS if o != cid)
     return f"""# AGENTS.md: {cid}
 
-Every claim here is from LGND's READMEs or measured from the files.
+{META[cid]['short'].capitalize()}. Read the [catalog AGENTS.md](../AGENTS.md) first: it covers
+the index columns, CRS, checksums and casts that all three collections share.
 
-## Layout
+## This collection
 
-- One item per year, `<YYYY>/<YYYY>.json`, whose `index` asset is
-  `index/year=<YYYY>/items.parquet`: stac-geoparquet, one row per LGND file.
-- Years: {', '.join(years)}. Glob all of them with
-  `{S3_PUBLIC}/{cid}/index/year=*/items.parquet` and `hive_partitioning = true`.
-- LGND's files stay in their bucket, at `assets.embeddings.href`
-  (`https://data.source.coop/{src['prefix']}...`). The `{cell}`, `year` and `month` columns of
-  the index are the partition values of that path.
+- Years: {', '.join(years)}; {month_span(state)}. Index:
+  `{S3_PUBLIC}/{cid}/index/year=*/items.parquet`.
+- Files: `https://data.source.coop/{src['prefix']}{src['cell']}=<cell>/year=<YYYY>/month=<MM>/...`,
+  {fmt(t['files'])} of them, {mean_mb:.0f} MB on average.
+- Vectors: `FLOAT[{src['dims']}]`, {src['chip_m']} m chips.
 
-## Join keys
+## Particular to it
 
-- Index to files: `assets.embeddings.href`, one file per row.
-- `cell_id` (in the files) identifies a {src['chip_m']} m Major TOM cell. {cell_note} It is
-  opaque: not the Major TOM grid name.
-- `stac_item_id` is the Earth Search Sentinel-2 L2A item id. It joins
-  [LGND's scene table]({RASTERS}) (`id` column; [README]({RASTERS_README})) for the scene's
-  footprint and COG URLs.
-- LGND publishes each chip size and dimension as its own configuration. Do not compare
-  vectors across them.
+{chr(10).join(f"- {n}" for n in specifics(cid, state))}
 
-## CRS
+## Similarity search
 
-WGS 84 longitude and latitude (OGC:CRS84 in the files' `geo` metadata). `bbox` is in degrees.
-
-## Quirks
-
-- `embedding` is `FLOAT[]` in DuckDB. Cast to `FLOAT[{src['dims']}]` before
-  `array_cosine_similarity`.
-- A file averages {mean_mb:.0f} MB. Filter on `bbox` and select only the columns you need.
-- `datetime` in the index is null; `start_datetime` and `end_datetime` bound the file's
-  acquisitions.
-- `file:checksum` is a CRC64NVME multihash (`e50208` + 8 bytes), the full-object checksum S3
-  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64.
-
-## Recipes
-
-Files and embeddings per year:
-
-```sql
-SET enable_progress_bar = false;
-SELECT year, count(*) AS files, sum("table:row_count") AS embeddings
-FROM read_parquet('{index_url(cid, y0)}')
-GROUP BY year;
-```
-
-Similarity search: the five chips near Boulder most like the one nearest the city centre,
-in {ex[0]['year']}-{ex[0]['month']:02d}, the newest month with files that cover it:
+The five chips near Boulder most like the one nearest the city centre, in
+{ex[0]['year']}-{ex[0]['month']:02d}:
 
 ```sql
 SET enable_progress_bar = false;
@@ -816,7 +835,14 @@ ORDER BY similarity DESC
 LIMIT 5;
 ```
 
-`tests/test_doc_queries.py` runs every query in these documents against the publication.
+## Related
+
+{related}
+
+## Provenance
+
+Listing of `{src['prefix']}`, a HEAD per file (CRC64NVME) and every footer (rows, `bbox` and
+`datetime` statistics, vector length), by `tools/upstream.py`; rebuilt weekly by `sync.yml`.
 """
 
 
@@ -829,6 +855,7 @@ def root_readme(states: dict) -> str:
         f"{fmt(totals(s)['files'])} | {fmt(totals(s)['rows'])} | {tb(totals(s)['bytes'])} | "
         f"[README]({c}/README.md) · [AGENTS.md]({c}/AGENTS.md) |"
         for c, s in states.items())
+    cols = "\n".join(f"| `{n}` | {ty} | {d} |" for n, ty, d in UPSTREAM_COLUMNS)
     return f"""# Clay v1.5 Sentinel-2 embeddings (LGND)
 
 {header_links('catalog.json')}
@@ -845,12 +872,30 @@ count, box and checksum of every file, density maps and documentation. Read
 |---|---|---:|---:|---:|---|
 {rows}
 
+## What the data is
+
+An embedding is a vector that a neural network computes for a small patch of an image. Patches
+that look alike get vectors that are close together, so the vectors support "find more places
+like this one" searches and small classifiers without running a model. LGND ran the open
+[Clay v1.5]({CLAY_DOCS}) foundation model over Sentinel-2 L2A scenes and publishes one GeoParquet
+file per spatial partition and month: GeoParquet 1.1, ZSTD, Hilbert-ordered, with a `bbox`
+covering column ([LGND's README]({OLD_README})). The columns of every file:
+
+| Column | Type | Meaning |
+|---|---|---|
+{cols}
+
+DuckDB reads `embedding` as `FLOAT[]`. Cast it to the collection's fixed length (256 or 1024)
+for the array functions. The vectors are raw model outputs: use cosine similarity, or normalise
+first.
+
 ## What is not here, and why
 
 - **Major TOM** ([Hugging Face]({MAJOR_TOM}), CC BY-SA 4.0) is not copied. Its Core image sets
   hold tens of TB. The collections link it for reference.
 - In `lgnd-embeddings`' `chip_size=2560m/dims=1024` partition, the 12 files sampled hold
-  256-value vectors, not 1024, and no `chips_id`, so it is left out. Its `scene-level/` folder is not released yet.
+  256-value vectors, not 1024, and no `chips_id`, so it is left out. Its `scene-level/` folder is
+  not released yet.
 - [Clay v0 embeddings](https://source.coop/clay/clay-model-v0-embeddings) (ODC-BY) and the
   [Clay v1.5 NAIP embeddings](https://source.coop/clay/clay-v1-5-naip-2) are outside the scope
   of [portolan-data#173]({ISSUE}).
@@ -900,20 +945,26 @@ def root_agents(states: dict) -> str:
         for c, s in states.items())
     return f"""# AGENTS.md: Clay v1.5 embeddings mirror
 
-Every claim here is from LGND's READMEs or measured from the files.
+Every claim here is from LGND's READMEs or measured from the files. This file holds what the
+three collections share; each collection's AGENTS.md holds only what is particular to it.
 
 ## What this catalog holds
-
-Three collections of LGND's Clay v1.5 Sentinel-2 L2A embeddings, each indexed by year:
 
 {lines}
 
 Root: `{PUBLIC}/catalog.json`.
 
-## How to read it
+## Layout
 
-The indexes are stac-geoparquet. Read one year over HTTPS, or every year of every collection
-with an `s3://` glob:
+- Each collection has one item per year, `<YYYY>/<YYYY>.json`, whose `index` asset is
+  `index/year=<YYYY>/items.parquet`: stac-geoparquet, one row per LGND file, with the columns in
+  the collection's `table:columns`.
+- `assets.embeddings.href` is LGND's GeoParquet file on `data.source.coop`, linked in place.
+  The files are public, answer cross-origin Range requests, and need no credentials.
+- The index's partition column (`geohash`, `geohash_l2` or `gzd`), `year` and `month` are the
+  values of the file's path.
+
+Every year of every collection at once:
 
 ```sql
 SET enable_progress_bar = false;
@@ -924,20 +975,30 @@ GROUP BY ALL
 ORDER BY ALL;
 ```
 
-Each row's `assets.embeddings.href` is LGND's GeoParquet file on `data.source.coop`. The files
-are public, answer cross-origin Range requests, and need no credentials.
-
 ## Join keys
 
-`cell_id` joins rows of the same chip size across LGND's products (scene and monthly at
-2560 m). `stac_item_id` joins LGND's scene table. See [README.md](README.md#join-on-the-grid-cell)
-for a tested query.
+- `cell_id` joins rows of the same chip size across LGND's products (scene and monthly at
+  2560 m); [README.md](README.md#join-on-the-grid-cell) has a tested query.
+- `stac_item_id` is the Earth Search Sentinel-2 L2A item id. It joins the `id` of
+  [LGND's scene table]({RASTERS}) ([README]({RASTERS_README})) for the scene's footprint and
+  COG URLs.
+
+## CRS
+
+WGS 84 longitude and latitude (OGC:CRS84 in the files' `geo` metadata). `bbox` is in degrees.
 
 ## Quirks
 
-- Never compare vectors of different chip sizes or dimensions.
-- `embedding` is `FLOAT[]`; cast to the fixed size before the array functions.
-- `datetime` in the index is null; use `start_datetime` and `end_datetime`.
+- Never compare vectors of different chip sizes or dimensions: LGND publishes each as its own
+  configuration.
+- `embedding` is `FLOAT[]`; cast to the fixed length before `array_cosine_similarity`.
+- Files are 100 MB or more on average. Filter on `bbox` and select only the columns you need.
+- `datetime` in the index is null; `start_datetime` and `end_datetime` bound a file's
+  acquisitions.
+- `file:checksum` is a CRC64NVME multihash (`e50208` + 8 bytes), the full-object checksum S3
+  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64.
+
+`tests/test_doc_queries.py` runs every query in these documents against the publication.
 """
 
 

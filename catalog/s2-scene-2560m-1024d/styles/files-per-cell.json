@@ -1,9 +1,9 @@
 {
   "version": 8,
-  "name": "Months covered",
+  "name": "Files per cell",
   "metadata": {
-    "description": "Each partition cell coloured by the number of months it has files for, with breaks at 2 months.",
-    "portolan:description": "Each partition cell coloured by the number of months it has files for, with breaks at 2 months."
+    "description": "Each partition cell coloured by the number of files LGND split it into, over all months, with breaks at 2, 4, 6 files.",
+    "portolan:description": "Each partition cell coloured by the number of files LGND split it into, over all months, with breaks at 2, 4, 6 files."
   },
   "sources": {
     "basemap": {
@@ -36,11 +36,15 @@
           "step",
           [
             "get",
-            "months"
+            "files"
           ],
           "#fee5d9",
           2,
-          "#fcae91"
+          "#fcae91",
+          4,
+          "#fb6a4a",
+          6,
+          "#de2d26"
         ],
         "fill-opacity": 0.8,
         "fill-outline-color": "#555555"

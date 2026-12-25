@@ -224,7 +224,7 @@
         "thumbnail"
       ],
       "title": "Embeddings per month",
-      "description": "The default style at the full extent, over a light basemap.",
+      "description": "The default style over a light basemap. The 3:2 world frame runs from about 73 S to 79 N, so cells nearer the poles are cut off.",
       "file:size": 146279,
       "file:checksum": "1220f8de0d36bc1ae6e83cb960229ac270f0ac2ce5c3bfb6e8ec181f68eef6cbdd00"
     },
@@ -237,7 +237,7 @@
       "title": "Partition cells (PMTiles, density)",
       "description": "Vector tiles, layer `cells`, zooms 0 to 6: one polygon per partition cell (617), with its embedding count, months, files and size.",
       "file:size": 1107403,
-      "file:checksum": "1220d932e00f8574124b1fe0196be612ca9023b450b66392c44229f2f22c4f1ea701"
+      "file:checksum": "122062b24737618899eab3e8ef3d0ed28ad9d5ee1d2b672dd94c9501ed885d4c4e2f"
     },
     "style-embeddings-per-month": {
       "href": "./styles/embeddings-per-month.json",
@@ -258,9 +258,9 @@
         "style"
       ],
       "title": "Months covered",
-      "description": "Each partition cell coloured by the number of months it has files for, with breaks at 22, 45, 67, 90 months.",
-      "file:size": 1521,
-      "file:checksum": "1220b480bb435632ca9f735e70ad5cd5940013869dcfe1c614afd12ddb6077202be5"
+      "description": "Each partition cell coloured by the number of months it has files for, with breaks at 56, 87, 99, 110 months.",
+      "file:size": 1524,
+      "file:checksum": "1220c6cd2245c97312e869e1ab4416e92ade2a40c4d9deb6b7fe8fc860ad06714ee5"
     }
   },
   "links": [

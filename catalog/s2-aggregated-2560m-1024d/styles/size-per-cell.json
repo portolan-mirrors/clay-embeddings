@@ -1,9 +1,9 @@
 {
   "version": 8,
-  "name": "Months covered",
+  "name": "Size per cell",
   "metadata": {
-    "description": "Each partition cell coloured by the number of months it has files for, with breaks at 2 months.",
-    "portolan:description": "Each partition cell coloured by the number of months it has files for, with breaks at 2 months."
+    "description": "Each partition cell coloured by the total size of its files, with breaks at 0.1, 0.2, 0.5, 0.7 GB.",
+    "portolan:description": "Each partition cell coloured by the total size of its files, with breaks at 0.1, 0.2, 0.5, 0.7 GB."
   },
   "sources": {
     "basemap": {
@@ -36,11 +36,17 @@
           "step",
           [
             "get",
-            "months"
+            "gb"
           ],
           "#fee5d9",
-          2,
-          "#fcae91"
+          0.1,
+          "#fcae91",
+          0.2,
+          "#fb6a4a",
+          0.5,
+          "#de2d26",
+          0.7,
+          "#a50f15"
         ],
         "fill-opacity": 0.8,
         "fill-outline-color": "#555555"
