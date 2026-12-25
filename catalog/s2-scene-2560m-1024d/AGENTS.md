@@ -54,4 +54,5 @@ LIMIT 5;
 ## Provenance
 
 Listing of `clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/`, a HEAD per file (CRC64NVME) and every footer (rows, `bbox` and
-`datetime` statistics, vector length), by `tools/upstream.py`; rebuilt weekly by `sync.yml`.
+`datetime` statistics, vector length), by `tools/upstream.py`. `sync.yml` lists the prefix
+weekly, rereads only new or changed files and rebuilds only the years they belong to.

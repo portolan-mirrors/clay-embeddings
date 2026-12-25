@@ -53,6 +53,8 @@ WGS 84 longitude and latitude (OGC:CRS84 in the files' `geo` metadata). `bbox` i
 - `datetime` in the index is null; `start_datetime` and `end_datetime` bound a file's
   acquisitions.
 - `file:checksum` is a CRC64NVME multihash (`e50208` + 8 bytes), the full-object checksum S3
-  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64.
+  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64. The
+  files are linked in place: if LGND replaces one, its checksum here is stale until the next
+  weekly sync.
 
 `tests/test_doc_queries.py` runs every query in these documents against the publication.

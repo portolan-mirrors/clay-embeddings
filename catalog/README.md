@@ -21,8 +21,9 @@ count, box and checksum of every file, density maps and documentation. Read
 An embedding is a vector that a neural network computes for a small patch of an image. Patches
 that look alike get vectors that are close together, so the vectors support "find more places
 like this one" searches and small classifiers without running a model. LGND ran the open
-[Clay v1.5](https://clay-foundation.github.io/model/) foundation model over Sentinel-2 L2A scenes and publishes one GeoParquet
-file per spatial partition and month: GeoParquet 1.1, ZSTD, Hilbert-ordered, with a `bbox`
+[Clay v1.5](https://clay-foundation.github.io/model/) foundation model over Sentinel-2 L2A scenes and publishes one or more
+GeoParquet files per spatial partition and month (the scene product often splits a partition, so
+take every matching row of the index): GeoParquet 1.1, ZSTD, Hilbert-ordered, with a `bbox`
 covering column ([LGND's README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)). The columns of every file:
 
 | Column | Type | Meaning |

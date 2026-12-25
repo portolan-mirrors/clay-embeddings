@@ -49,4 +49,5 @@ LIMIT 5;
 ## Provenance
 
 Listing of `clay/lgnd-embeddings/monthly-aggregated/model_version=v1.5/collection=sentinel-2-l2a/chip_size=1280m/dims=256/`, a HEAD per file (CRC64NVME) and every footer (rows, `bbox` and
-`datetime` statistics, vector length), by `tools/upstream.py`; rebuilt weekly by `sync.yml`.
+`datetime` statistics, vector length), by `tools/upstream.py`. `sync.yml` lists the prefix
+weekly, rereads only new or changed files and rebuilds only the years they belong to.

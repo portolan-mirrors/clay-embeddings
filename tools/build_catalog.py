@@ -92,7 +92,6 @@ META = {
         "layout": "monthly-aggregated/model_version=v1.5/collection=sentinel-2-l2a/"
                   "chip_size=1280m/dims=256/geohash=<gh>/year=<YYYY>/month=<MM>/<hash>.parquet",
         "cell_doc": "two-character geohash",
-        "chips_id": "Spatio-temporally unique id of the embedding.",
     },
     "s2-aggregated-2560m-1024d": {
         "title": "Clay v1.5 Sentinel-2 monthly embeddings, 2560 m chips, 1024 dimensions",
@@ -104,8 +103,6 @@ META = {
                  "product), for {months}"),
         "layout": "aggregated/geohash_l2=<gh>/year=<YYYY>/month=<MM>/data_<...>.parquet",
         "cell_doc": "two-character geohash",
-        "chips_id": "Spatio-temporally unique id of the embedding. The same value as in the "
-                    "scene product for the same chip.",
     },
     "s2-scene-2560m-1024d": {
         "title": "Clay v1.5 Sentinel-2 scene embeddings, 2560 m chips, 1024 dimensions",
@@ -119,7 +116,6 @@ META = {
         "cell_doc": ("MGRS grid zone designator, such as `13T`. LGND takes \"the first 3 "
                      "digits\" of the MGRS tile, so for UTM zones 1 to 9 it also holds the "
                      "100 km column letter, such as `1GE`"),
-        "chips_id": "Spatio-temporally unique id of the embedding.",
     },
 }
 
@@ -170,6 +166,14 @@ def style_steps(cid: str) -> list[int]:
 def step_colour(value: float, steps: list[int], ramp: list[str]) -> str:
     i = sum(value >= s for s in steps)
     return ramp[i]
+
+
+TILE_KEYS = ("per_month_quantiles", "quantiles", "maxzoom", "features", "size", "sha256")
+
+
+def tiles_complete(state: dict) -> bool:
+    """True when the state's tile facts hold every key the styles and assets read."""
+    return all(k in state.get("footprints", {}) for k in TILE_KEYS)
 
 
 def second_steps(cid: str) -> list[float]:
@@ -842,7 +846,8 @@ LIMIT 5;
 ## Provenance
 
 Listing of `{src['prefix']}`, a HEAD per file (CRC64NVME) and every footer (rows, `bbox` and
-`datetime` statistics, vector length), by `tools/upstream.py`; rebuilt weekly by `sync.yml`.
+`datetime` statistics, vector length), by `tools/upstream.py`. `sync.yml` lists the prefix
+weekly, rereads only new or changed files and rebuilds only the years they belong to.
 """
 
 
@@ -877,8 +882,9 @@ count, box and checksum of every file, density maps and documentation. Read
 An embedding is a vector that a neural network computes for a small patch of an image. Patches
 that look alike get vectors that are close together, so the vectors support "find more places
 like this one" searches and small classifiers without running a model. LGND ran the open
-[Clay v1.5]({CLAY_DOCS}) foundation model over Sentinel-2 L2A scenes and publishes one GeoParquet
-file per spatial partition and month: GeoParquet 1.1, ZSTD, Hilbert-ordered, with a `bbox`
+[Clay v1.5]({CLAY_DOCS}) foundation model over Sentinel-2 L2A scenes and publishes one or more
+GeoParquet files per spatial partition and month (the scene product often splits a partition, so
+take every matching row of the index): GeoParquet 1.1, ZSTD, Hilbert-ordered, with a `bbox`
 covering column ([LGND's README]({OLD_README})). The columns of every file:
 
 | Column | Type | Meaning |
@@ -996,7 +1002,9 @@ WGS 84 longitude and latitude (OGC:CRS84 in the files' `geo` metadata). `bbox` i
 - `datetime` in the index is null; `start_datetime` and `end_datetime` bound a file's
   acquisitions.
 - `file:checksum` is a CRC64NVME multihash (`e50208` + 8 bytes), the full-object checksum S3
-  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64.
+  stores. `aws s3api head-object --checksum-mode ENABLED` shows the same value in base64. The
+  files are linked in place: if LGND replaces one, its checksum here is stale until the next
+  weekly sync.
 
 `tests/test_doc_queries.py` runs every query in these documents against the publication.
 """
@@ -1039,7 +1047,7 @@ def download_published() -> list[str]:
 def build() -> None:
     states = {cid: load_state(cid) for cid in upstream.COLLECTIONS}
     for cid, s in states.items():
-        if not s.get("periods") or not s.get("footprints"):
+        if not s.get("periods") or not tiles_complete(s):
             raise SystemExit(f"{cid}: state incomplete; run tools/sync.py")
     for cid, state in states.items():
         cdir = CATALOG / cid

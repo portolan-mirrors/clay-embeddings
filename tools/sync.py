@@ -52,7 +52,8 @@ def run(from_published: bool = False, force: bool = False, workers: int = 16) ->
         if years:
             summary["rebuilt"][cid] = years
         state = build_index.load_state(cid)
-        if state.get("pending_footprints") or "footprints" not in state:
+        # Tile facts written by an older generator lack keys the styles read.
+        if state.get("pending_footprints") or not build_catalog.tiles_complete(state):
             build_footprints.build(cid)
             summary["rebuilt"].setdefault(cid, []).append("cells")
         if make_thumbnail.stale(cid):

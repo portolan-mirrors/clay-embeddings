@@ -170,6 +170,12 @@ with tempfile.TemporaryDirectory() as tmp:
     png.write_bytes(b"old")
     check(make_thumbnail.stale(c), "an old thumbnail is not stale")
 
+# tiles_complete: a state from an older generator (no quantiles) is rebuilt.
+check(not build_catalog.tiles_complete({"footprints": {"per_month_quantiles": [1]}}),
+      "tile facts without quantiles count as complete")
+check(build_catalog.tiles_complete({"footprints": {k: 1 for k in build_catalog.TILE_KEYS}}),
+      "complete tile facts count as incomplete")
+
 # publish_state uploads every facts file before any JSON state.
 import json as _json  # noqa: E402
 import publish_state  # noqa: E402
