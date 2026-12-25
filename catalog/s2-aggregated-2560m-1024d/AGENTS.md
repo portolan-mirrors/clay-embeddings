@@ -13,10 +13,30 @@ the index columns, CRS, checksums and casts that all three collections share.
 
 ## Particular to it
 
-- `clay/lgnd-clay-v1-5-sentinel-2-l2a` is unlisted on Source Cooperative. Its README says "the LGND team plans to fix these data gaps and push embeddings for more time steps", and estimates the product "about ~99.7% complete".
-- `cell_id` is the same value for the same 2560 m cell in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md) and [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md); the [root README](../README.md#join-on-the-grid-cell) joins them.
-- One row per cell per month: LGND selects "one representative embedding per month for each MajorTOM cell" ([README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)). `stac_item_id` names the scene it chose, and `chips_id` is that scene row's `chips_id` in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md): near Boulder in June 2024, all 3,788 cell matches with the same scene had the same `chips_id`, and none of the 749 with another scene did.
-- Vectors have 1024 values, read from every file's footer. Cast with `embedding::FLOAT[1024]`.
+See [What is particular to this collection](README.md#what-is-particular-to-this-collection) in
+the README.
+
+`chips_id` against the scene rows, by whether the scene matches:
+
+```sql
+SET enable_progress_bar = false;
+WITH s AS (
+    SELECT cell_id, chips_id, stac_item_id FROM read_parquet([
+        'https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/gzd=13T/year=2024/month=06/data_01c1fab1-0004-5b20-0009-b72e01d10bc6_115_2_0.parquet',
+        'https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/gzd=13T/year=2024/month=06/data_01c1fab1-0004-5b20-0009-b72e01d10bc6_115_2_1.parquet'
+    ])
+    WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41
+),
+a AS (
+    SELECT cell_id, chips_id, stac_item_id FROM read_parquet('https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/aggregated/geohash_l2=9x/year=2024/month=06/data_01c1fab1-0004-5b1c-0009-b72e01d3104e_322_4_0.parquet')
+    WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41
+)
+SELECT s.stac_item_id = a.stac_item_id AS same_scene, s.chips_id = a.chips_id AS same_chip,
+       count(*) AS matches
+FROM s JOIN a USING (cell_id)
+GROUP BY ALL
+ORDER BY ALL;
+```
 
 ## Similarity search
 

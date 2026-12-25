@@ -13,11 +13,8 @@ the index columns, CRS, checksums and casts that all three collections share.
 
 ## Particular to it
 
-- Some months have far fewer files than the others (under 60 % of the median): 2021-04 (274 files), 2021-05 (242 files), 2021-06 (239 files), 2021-07 (240 files), 2021-08 (263 files), 2024-06 (229 files), 2025-06 (238 files). LGND does not say why.
-- `cell_id` here is a 1280 m cell. The 2560 m collections use another grid, so do not join them to this one on `cell_id`.
-- LGND's `lgnd-embeddings` also has a `chip_size=2560m/dims=1024` partition. On 2026-12-25 it held 972 files; the 12 this mirror sampled hold 256-value vectors and a null `chips_id`, not what the path says, so it is left out. The 1024-value 2560 m embeddings are in [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md).
-- The `scene-level/` folder of `lgnd-embeddings` is "COMING SOON" in LGND's [README](https://data.source.coop/clay/lgnd-embeddings/README.md), so it is not indexed.
-- Vectors have 256 values, read from every file's footer. Cast with `embedding::FLOAT[256]`.
+See [What is particular to this collection](README.md#what-is-particular-to-this-collection) in
+the README.
 
 ## Similarity search
 

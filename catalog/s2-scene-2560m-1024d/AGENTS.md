@@ -13,12 +13,8 @@ the index columns, CRS, checksums and casts that all three collections share.
 
 ## Particular to it
 
-- `clay/lgnd-clay-v1-5-sentinel-2-l2a` is unlisted on Source Cooperative. Its README says "the LGND team plans to fix these data gaps and push embeddings for more time steps", and estimates the product "about ~99.7% complete".
-- `cell_id` is the same value for the same 2560 m cell in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md) and [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md); the [root README](../README.md#join-on-the-grid-cell) joins them.
-- A cell can have several rows in a month, one per scene that covers it: LGND embeds "the minimum number of scenes required to provide maximum spatial coverage while minimizing cloud cover" ([README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)).
-- The partition is LGND's "first 3 digits" of the MGRS tile: the grid zone (`13T`) for UTM zones 10 to 60, but zone, band and 100 km column (`1GE`) for zones 1 to 9. The density tiles draw those as narrow column strips.
-- LGND splits a partition into several files (`..._0.parquet`, `..._1.parquet`); the second style counts them.
-- Vectors have 1024 values, read from every file's footer. Cast with `embedding::FLOAT[1024]`.
+See [What is particular to this collection](README.md#what-is-particular-to-this-collection) in
+the README.
 
 ## Similarity search
 

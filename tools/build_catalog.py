@@ -692,9 +692,10 @@ def specifics(cid: str, state: dict) -> list[str]:
         out.append("One row per cell per month: LGND selects \"one representative embedding "
                    f"per month for each MajorTOM cell\" ([README]({OLD_README})). "
                    "`stac_item_id` names the scene it chose, and `chips_id` is that scene row's "
-                   "`chips_id` in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md): "
-                   "near Boulder in June 2024, all 3,788 cell matches with the same scene had "
-                   "the same `chips_id`, and none of the 749 with another scene did.")
+                   "`chips_id` in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md). In "
+                   "the box 106 W to 104 W, 39 N to 41 N in June 2024, every cell match with the "
+                   "same scene had the same `chips_id`, and no match with another scene did; "
+                   "AGENTS.md has the query.")
     if cid == "s2-scene-2560m-1024d":
         out.append("A cell can have several rows in a month, one per scene that covers it: "
                    "LGND embeds \"the minimum number of scenes required to provide maximum "
@@ -801,6 +802,29 @@ def collection_agents(cid: str, state: dict) -> str:
     t = totals(state)
     mean_mb = t["bytes"] / t["files"] / 1e6
     ex = covering(cid)
+    chips_check = ""
+    if cid == "s2-aggregated-2560m-1024d":
+        scene, agg = common_month("s2-scene-2560m-1024d", cid, 2024)
+        chips_check = f"""
+`chips_id` against the scene rows, by whether the scene matches:
+
+```sql
+SET enable_progress_bar = false;
+WITH s AS (
+    SELECT cell_id, chips_id, stac_item_id FROM read_parquet({sql_list(scene)})
+    WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41
+),
+a AS (
+    SELECT cell_id, chips_id, stac_item_id FROM read_parquet({sql_list(agg)})
+    WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41
+)
+SELECT s.stac_item_id = a.stac_item_id AS same_scene, s.chips_id = a.chips_id AS same_chip,
+       count(*) AS matches
+FROM s JOIN a USING (cell_id)
+GROUP BY ALL
+ORDER BY ALL;
+```
+"""
     related = "\n".join(f"- [{o}](../{o}/AGENTS.md): {META[o]['short']}."
                         for o in upstream.COLLECTIONS if o != cid)
     return f"""# AGENTS.md: {cid}
@@ -818,8 +842,9 @@ the index columns, CRS, checksums and casts that all three collections share.
 
 ## Particular to it
 
-{chr(10).join(f"- {n}" for n in specifics(cid, state))}
-
+See [What is particular to this collection](README.md#what-is-particular-to-this-collection) in
+the README.
+{chips_check}
 ## Similarity search
 
 The five chips near Boulder most like the one nearest the city centre, in
