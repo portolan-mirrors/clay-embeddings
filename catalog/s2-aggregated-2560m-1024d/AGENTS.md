@@ -15,7 +15,7 @@ the index columns, CRS, checksums and casts that all three collections share.
 
 - `clay/lgnd-clay-v1-5-sentinel-2-l2a` is unlisted on Source Cooperative. Its README says "the LGND team plans to fix these data gaps and push embeddings for more time steps", and estimates the product "about ~99.7% complete".
 - `cell_id` is the same value for the same 2560 m cell in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md) and [s2-aggregated-2560m-1024d](../s2-aggregated-2560m-1024d/README.md); the [root README](../README.md#join-on-the-grid-cell) joins them.
-- One row per cell per month: LGND selects "one representative embedding per month for each MajorTOM cell" ([README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)). `stac_item_id` names the scene it chose.
+- One row per cell per month: LGND selects "one representative embedding per month for each MajorTOM cell" ([README](https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/README.md)). `stac_item_id` names the scene it chose, and `chips_id` is that scene row's `chips_id` in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md): near Boulder in June 2024, all 3,788 cell matches with the same scene had the same `chips_id`, and none of the 749 with another scene did.
 - Vectors have 1024 values, read from every file's footer. Cast with `embedding::FLOAT[1024]`.
 
 ## Similarity search

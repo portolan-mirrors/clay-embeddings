@@ -691,7 +691,10 @@ def specifics(cid: str, state: dict) -> list[str]:
     if cid == "s2-aggregated-2560m-1024d":
         out.append("One row per cell per month: LGND selects \"one representative embedding "
                    f"per month for each MajorTOM cell\" ([README]({OLD_README})). "
-                   "`stac_item_id` names the scene it chose.")
+                   "`stac_item_id` names the scene it chose, and `chips_id` is that scene row's "
+                   "`chips_id` in [s2-scene-2560m-1024d](../s2-scene-2560m-1024d/README.md): "
+                   "near Boulder in June 2024, all 3,788 cell matches with the same scene had "
+                   "the same `chips_id`, and none of the 749 with another scene did.")
     if cid == "s2-scene-2560m-1024d":
         out.append("A cell can have several rows in a month, one per scene that covers it: "
                    "LGND embeds \"the minimum number of scenes required to provide maximum "
