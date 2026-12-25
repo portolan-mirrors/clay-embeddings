@@ -107,10 +107,19 @@ def column_box(cell: str) -> tuple[float, float, float, float]:
         raise SystemExit(f"{cell}: {col} is not a column letter of zone {zone}")
     k = letters.index(col) + 1
     central = -183.0 + 6 * zone
-    per_degree = 111_320.0 * math.cos(math.radians((s + n) / 2))
-    west = central + (100_000 * k - 500_000) / per_degree
-    east = central + (100_000 * (k + 1) - 500_000) / per_degree
-    return max(w, west), s, min(e, east), n
+    wests, easts = [], []
+    # A column is widest in degrees at the band's poleward edge and may exist
+    # only near its equatorward edge, so take the widest range over both.
+    for lat in (s, n):
+        per_degree = 111_320.0 * math.cos(math.radians(min(abs(lat), 89.0)))
+        a = central + (100_000 * k - 500_000) / per_degree
+        b = central + (100_000 * (k + 1) - 500_000) / per_degree
+        wests.append(min(a, b))
+        easts.append(max(a, b))
+    west, east = max(w, min(wests)), min(e, max(easts))
+    if west >= east:
+        return w, s, e, n
+    return west, s, east, n
 
 
 def cell_box(cid: str, cell: str, files: list[dict]):

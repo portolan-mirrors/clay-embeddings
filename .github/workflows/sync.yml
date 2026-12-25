@@ -242,7 +242,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.verify.result != 'success' }}
-          PUBLISHED: ${{ needs.sync.result == 'success' && needs.sync.outputs.changed == 'true' }}
+          PUBLISHED: ${{ needs.sync.result == 'success' && needs.sync.outputs.changed == 'true' && github.ref == 'refs/heads/main' }}
         run: |
           set -euo pipefail
           find_issue() {

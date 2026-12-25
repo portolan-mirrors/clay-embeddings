@@ -55,7 +55,7 @@ def run(from_published: bool = False, force: bool = False, workers: int = 16) ->
         if state.get("pending_footprints") or "footprints" not in state:
             build_footprints.build(cid)
             summary["rebuilt"].setdefault(cid, []).append("cells")
-        if build_index.load_state(cid).get("pending_thumbnail"):
+        if make_thumbnail.stale(cid):
             make_thumbnail.render(cid)
             summary["rebuilt"].setdefault(cid, []).append("thumbnail")
     build_catalog.build()

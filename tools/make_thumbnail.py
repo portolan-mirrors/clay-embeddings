@@ -95,13 +95,23 @@ def render(cid: str) -> Path:
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(out, optimize=True)
     print(f"{cid}: {cover:.0%} of the frame coloured -> {out}")
     state = build_index.load_state(cid)
-    if state.pop("pending_thumbnail", None):
-        build_index.write_json(build_index.STATE / f"{cid}.json", state)
+    state.pop("pending_thumbnail", None)
+    state["thumbnail_sha256"] = build_index.sha256_file(out)
+    build_index.write_json(build_index.STATE / f"{cid}.json", state)
     return out
 
 
+def stale(cid: str) -> bool:
+    """True when the thumbnail must be rendered: marked pending, or the file
+    on disk is not the one the state records (a checkout behind the state)."""
+    state = build_index.load_state(cid)
+    path = build_index.CATALOG / cid / "thumbnail.png"
+    return bool(state.get("pending_thumbnail") or not path.exists()
+                or build_index.sha256_file(path) != state.get("thumbnail_sha256"))
+
+
 def render_pending(cid: str) -> bool:
-    if not build_index.load_state(cid).get("pending_thumbnail"):
+    if not stale(cid):
         return False
     render(cid)
     return True

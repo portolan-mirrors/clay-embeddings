@@ -69,6 +69,10 @@ wc = build_footprints.cell_box(cid, "1WC", [fact(-179.9, 63.9, 179.9, 71.1)])
 zone = build_footprints.gzd_box("1WC")
 check(wc == build_footprints.column_box("1WC") and wc[2] - wc[0] < zone[2] - zone[0],
       f"1WC should be its column, narrower than the zone: {wc}")
+for code in ("9XX", "1GE", "1WC", "4RA", "4RH", "7JA", "2JJ", "3XS"):
+    cb, zb = build_footprints.column_box(code), build_footprints.gzd_box(code)
+    check(cb[0] < cb[2] and zb[0] <= cb[0] and cb[2] <= zb[2], f"{code} column {cb} in {zb}")
+check(build_footprints.column_box("9XX")[2] == -126.0, "9XX should end at the zone edge")
 try:
     build_footprints.column_box("1GJ")
     failures.append("J is not a column letter of zone 1")
@@ -147,6 +151,24 @@ with tempfile.TemporaryDirectory() as tmp:
                                         2024)
     check([f["key"] for f in sc] == ["s/6"] and [f["key"] for f in ag] == ["a/6"],
           f"common month {sc} {ag}")
+
+# make_thumbnail.stale: a thumbnail that is not the one the state records is
+# rendered again, so a recovery run never republishes an old image.
+import make_thumbnail  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    build_index.CATALOG = Path(tmp) / "catalog"
+    build_index.STATE = Path(tmp) / "state"
+    c = "s2-scene-2560m-1024d"
+    png = build_index.CATALOG / c / "thumbnail.png"
+    png.parent.mkdir(parents=True)
+    png.write_bytes(b"new")
+    build_index.write_json(build_index.STATE / f"{c}.json",
+                           {"collection": c, "periods": {},
+                            "thumbnail_sha256": build_index.sha256_file(png)})
+    check(not make_thumbnail.stale(c), "a current thumbnail is stale")
+    png.write_bytes(b"old")
+    check(make_thumbnail.stale(c), "an old thumbnail is not stale")
 
 # publish_state uploads every facts file before any JSON state.
 import json as _json  # noqa: E402
