@@ -37,6 +37,10 @@ FROM s JOIN a USING (cell_id)
 GROUP BY ALL
 ORDER BY ALL;
 ```
+<!-- claim check: WITH s AS (SELECT cell_id, chips_id, stac_item_id FROM read_parquet([
+        'https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/gzd=13T/year=2024/month=06/data_01c1fab1-0004-5b20-0009-b72e01d10bc6_115_2_0.parquet',
+        'https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/scene/gzd=13T/year=2024/month=06/data_01c1fab1-0004-5b20-0009-b72e01d10bc6_115_2_1.parquet'
+    ]) WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41), a AS (SELECT cell_id, chips_id, stac_item_id FROM read_parquet('https://data.source.coop/clay/lgnd-clay-v1-5-sentinel-2-l2a/aggregated/geohash_l2=9x/year=2024/month=06/data_01c1fab1-0004-5b1c-0009-b72e01d3104e_322_4_0.parquet') WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41) SELECT s.cell_id FROM s JOIN a USING (cell_id) WHERE (s.stac_item_id = a.stac_item_id) IS DISTINCT FROM (s.chips_id = a.chips_id) -->
 
 ## Similarity search
 

@@ -831,6 +831,7 @@ FROM s JOIN a USING (cell_id)
 GROUP BY ALL
 ORDER BY ALL;
 ```
+<!-- claim check: WITH s AS (SELECT cell_id, chips_id, stac_item_id FROM read_parquet({sql_list(scene)}) WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41), a AS (SELECT cell_id, chips_id, stac_item_id FROM read_parquet({sql_list(agg)}) WHERE bbox.xmin > -106 AND bbox.xmax < -104 AND bbox.ymin > 39 AND bbox.ymax < 41) SELECT s.cell_id FROM s JOIN a USING (cell_id) WHERE (s.stac_item_id = a.stac_item_id) IS DISTINCT FROM (s.chips_id = a.chips_id) -->
 """
     related = "\n".join(f"- [{o}](../{o}/AGENTS.md): {META[o]['short']}."
                         for o in upstream.COLLECTIONS if o != cid)
