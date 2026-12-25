@@ -1,0 +1,50 @@
+{
+  "version": 8,
+  "name": "Months covered",
+  "metadata": {
+    "description": "Each partition cell coloured by the number of months it has files for, with breaks at 2 months.",
+    "portolan:description": "Each partition cell coloured by the number of months it has files for, with breaks at 2 months."
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "cells": {
+      "type": "vector",
+      "url": "pmtiles://https://data.source.coop/portolan-mirrors/clay-embeddings/s2-scene-2560m-1024d/cells.pmtiles",
+      "attribution": "Clay v1.5 embeddings by LGND (lgnd.ai), CC BY 4.0. Contains modified Copernicus Sentinel data."
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "cells",
+      "type": "fill",
+      "source": "cells",
+      "source-layer": "cells",
+      "paint": {
+        "fill-color": [
+          "step",
+          [
+            "get",
+            "months"
+          ],
+          "#fee5d9",
+          2,
+          "#fcae91"
+        ],
+        "fill-opacity": 0.8,
+        "fill-outline-color": "#555555"
+      }
+    }
+  ]
+}

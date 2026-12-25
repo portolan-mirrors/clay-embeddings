@@ -1,0 +1,141 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json"
+  ],
+  "id": "clay-embeddings",
+  "title": "Clay v1.5 Sentinel-2 embeddings (LGND)",
+  "description": "A Portolan catalog of the [Clay v1.5](https://madewithclay.org/) Sentinel-2 L2A embeddings that [LGND](https://lgnd.ai/) publishes on Source Cooperative, CC BY 4.0: 9,454,727,509 vectors on the Major TOM grid in three collections (monthly at 1280 m with 256 dimensions from 2017; monthly and per scene at 2560 m with 1024 dimensions for June 2024 and June 2025). LGND's GeoParquet files stay where they are. This catalog adds a stac-geoparquet index per year, checksums, density maps and documentation. Read [AGENTS.md](AGENTS.md) before you query.",
+  "keywords": [
+    "Sentinel-2",
+    "embeddings",
+    "foundation model",
+    "Clay",
+    "LGND",
+    "Major TOM",
+    "GeoParquet",
+    "STAC"
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ],
+      "links": [
+        {
+          "rel": "about",
+          "href": "https://source.coop/portolan-mirrors/clay-embeddings",
+          "type": "text/html"
+        }
+      ],
+      "roles": [
+        "host",
+        "maintainer"
+      ]
+    }
+  ],
+  "updated": "2026-12-25T21:42:27Z",
+  "links": [
+    {
+      "rel": "root",
+      "href": "./catalog.json",
+      "type": "application/json",
+      "title": "Clay v1.5 embeddings (LGND)"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/clay-embeddings/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Catalog README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Catalog agent guide"
+    },
+    {
+      "rel": "icon",
+      "href": "./_assets/icon.png",
+      "type": "image/png",
+      "title": "Clay embeddings mirror icon"
+    },
+    {
+      "rel": "via",
+      "href": "https://source.coop/clay",
+      "type": "text/html",
+      "title": "Clay's account on Source Cooperative"
+    },
+    {
+      "rel": "describedby",
+      "href": "https://data.source.coop/clay/lgnd-embeddings/README.md",
+      "type": "text/markdown",
+      "title": "LGND's README for lgnd-embeddings"
+    },
+    {
+      "rel": "related",
+      "href": "https://huggingface.co/Major-TOM",
+      "type": "text/html",
+      "title": "Major TOM on Hugging Face (not mirrored, CC BY-SA 4.0)"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/clay-embeddings/catalog.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/clay-embeddings",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/clay-embeddings/issues",
+      "type": "text/html",
+      "title": "Issue tracker"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/clay-embeddings",
+      "type": "text/html",
+      "title": "portolan-mirrors/clay-embeddings on Source Cooperative"
+    },
+    {
+      "rel": "child",
+      "href": "./s2-monthly-1280m-256d/collection.json",
+      "type": "application/json",
+      "title": "Clay v1.5 Sentinel-2 monthly embeddings, 1280 m chips, 256 dimensions"
+    },
+    {
+      "rel": "child",
+      "href": "./s2-aggregated-2560m-1024d/collection.json",
+      "type": "application/json",
+      "title": "Clay v1.5 Sentinel-2 monthly embeddings, 2560 m chips, 1024 dimensions"
+    },
+    {
+      "rel": "child",
+      "href": "./s2-scene-2560m-1024d/collection.json",
+      "type": "application/json",
+      "title": "Clay v1.5 Sentinel-2 scene embeddings, 2560 m chips, 1024 dimensions"
+    }
+  ]
+}

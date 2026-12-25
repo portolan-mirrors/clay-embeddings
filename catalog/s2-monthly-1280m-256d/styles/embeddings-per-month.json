@@ -1,0 +1,56 @@
+{
+  "version": 8,
+  "name": "Embeddings per month",
+  "metadata": {
+    "description": "Each partition cell coloured by its embeddings per month (all its rows divided by the months it has files for), in five classes with breaks at 25,000, 80,000, 170,000, 300,000. Cells with more land hold more chips, so the map shows where the embeddings are.",
+    "portolan:description": "Each partition cell coloured by its embeddings per month (all its rows divided by the months it has files for), in five classes with breaks at 25,000, 80,000, 170,000, 300,000. Cells with more land hold more chips, so the map shows where the embeddings are."
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "cells": {
+      "type": "vector",
+      "url": "pmtiles://https://data.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/cells.pmtiles",
+      "attribution": "Clay v1.5 embeddings by LGND (lgnd.ai), CC BY 4.0. Contains modified Copernicus Sentinel data."
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "cells",
+      "type": "fill",
+      "source": "cells",
+      "source-layer": "cells",
+      "paint": {
+        "fill-color": [
+          "step",
+          [
+            "get",
+            "per_month"
+          ],
+          "#ffffcc",
+          25000,
+          "#a1dab4",
+          80000,
+          "#41b6c4",
+          170000,
+          "#2c7fb8",
+          300000,
+          "#253494"
+        ],
+        "fill-opacity": 0.8,
+        "fill-outline-color": "#555555"
+      }
+    }
+  ]
+}

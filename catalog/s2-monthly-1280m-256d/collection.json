@@ -1,0 +1,430 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://schemas.portolan-sdi.org/incubating/partition/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "id": "s2-monthly-1280m-256d",
+  "title": "Clay v1.5 Sentinel-2 monthly embeddings, 1280 m chips, 256 dimensions",
+  "description": "An index of LGND's [Clay v1.5](https://madewithclay.org/) Sentinel-2 L2A embeddings in [clay/lgnd-embeddings](https://source.coop/clay/lgnd-embeddings): one embedding per 1280 m Major TOM cell per month, deduplicated from LGND's scene-level embeddings. 9,327,031,906 embeddings of 256 float32 values in 52,565 GeoParquet files (9.60 TB), 2017-01 to 2026-04. This catalog links the files in place and adds a stac-geoparquet index per year, with the row count, box and checksum of every file, and density tiles. Read [AGENTS.md](AGENTS.md) before you query.",
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "Sentinel-2",
+    "embeddings",
+    "foundation model",
+    "Clay",
+    "LGND",
+    "Major TOM",
+    "similarity search",
+    "GeoParquet"
+  ],
+  "providers": [
+    {
+      "name": "LGND",
+      "roles": [
+        "producer",
+        "processor",
+        "licensor"
+      ],
+      "url": "https://lgnd.ai/",
+      "description": "Computed the Clay v1.5 embeddings from Sentinel-2 L2A scenes and publishes them in `clay/lgnd-embeddings` on Source Cooperative."
+    },
+    {
+      "name": "Clay",
+      "roles": [
+        "producer"
+      ],
+      "url": "https://madewithclay.org/",
+      "description": "Develops the open Clay foundation model whose v1.5 weights produced the embeddings. The files sit in Clay's Source Cooperative account."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/clay-embeddings",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this catalog: the per-year indexes, the density tiles, the STAC metadata and the documentation. It hosts none of LGND's files."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ],
+      "links": [
+        {
+          "rel": "about",
+          "href": "https://source.coop/portolan-mirrors/clay-embeddings",
+          "type": "text/html"
+        }
+      ],
+      "roles": [
+        "host",
+        "maintainer"
+      ]
+    }
+  ],
+  "attribution": "Clay v1.5 embeddings by LGND (lgnd.ai), CC BY 4.0. Contains modified Copernicus Sentinel data.",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -180.0,
+          -84.375,
+          180.0,
+          84.375
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2017-01-01T01:40:44Z",
+          "2026-04-20T15:01:15Z"
+        ]
+      ]
+    }
+  },
+  "updated": "2026-12-25T21:42:23Z",
+  "clay:source_updated": "2026-06-02T09:41:21Z",
+  "partition:scheme": "hive",
+  "partition:strategy": "attribute",
+  "partition:keys": [
+    {
+      "name": "year",
+      "type": "int64",
+      "description": "Year of the files' own `year` partition. The index rows also carry it as a column."
+    }
+  ],
+  "partition:file_count": 10,
+  "partition:glob": "s3://us-west-2.opendata.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/index/year=*/items.parquet",
+  "table:row_count": 52565,
+  "table:primary_geometry": "geometry",
+  "table:columns": [
+    {
+      "name": "type",
+      "type": "string",
+      "description": "STAC object type, `Feature`."
+    },
+    {
+      "name": "stac_version",
+      "type": "string",
+      "description": "`1.1.0`."
+    },
+    {
+      "name": "stac_extensions",
+      "type": "list<string>",
+      "description": "The file and table extension schemas."
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "description": "`<geohash>_<YYYY>-<MM>_<file name without .parquet>`: unique per upstream file. Written by this catalog; LGND has no item ids."
+    },
+    {
+      "name": "geometry",
+      "type": "geometry",
+      "description": "Box of the chips in the file, from the row-group statistics of its `bbox` column, in OGC:CRS84 longitude and latitude."
+    },
+    {
+      "name": "bbox",
+      "type": "struct<xmin, ymin, xmax, ymax>",
+      "description": "Bounding box of `geometry` in degrees, the GeoParquet covering column."
+    },
+    {
+      "name": "links",
+      "type": "list<struct<href, rel, type>>",
+      "description": "One `collection` link to this collection."
+    },
+    {
+      "name": "collection",
+      "type": "string",
+      "description": "`s2-monthly-1280m-256d`."
+    },
+    {
+      "name": "datetime",
+      "type": "timestamp",
+      "description": "Null: a file spans several acquisitions; see `start_datetime` and `end_datetime`."
+    },
+    {
+      "name": "start_datetime",
+      "type": "timestamp",
+      "description": "First acquisition time in the file (Parquet statistics of its `datetime` column)."
+    },
+    {
+      "name": "end_datetime",
+      "type": "timestamp",
+      "description": "Last acquisition time in the file."
+    },
+    {
+      "name": "geohash",
+      "type": "string",
+      "description": "LGND's spatial partition, a two-character geohash, as in the file's path."
+    },
+    {
+      "name": "year",
+      "type": "int64",
+      "description": "Year partition of the file's path."
+    },
+    {
+      "name": "month",
+      "type": "int64",
+      "description": "Month partition of the file's path."
+    },
+    {
+      "name": "table:row_count",
+      "type": "int64",
+      "description": "Number of embeddings (rows) in the file, from its Parquet footer."
+    },
+    {
+      "name": "clay:chip_size_m",
+      "type": "int64",
+      "description": "Chip (Major TOM cell) size in metres."
+    },
+    {
+      "name": "clay:dimensions",
+      "type": "int64",
+      "description": "Length of each embedding vector."
+    },
+    {
+      "name": "clay:source_modified",
+      "type": "string",
+      "description": "LastModified of the file in LGND's bucket, ISO 8601 UTC."
+    },
+    {
+      "name": "assets",
+      "type": "struct",
+      "description": "One asset, `embeddings`: `href` (LGND's GeoParquet file on data.source.coop, linked in place), `type`, `roles`, `title`, `file:size` (bytes) and `file:checksum` (the full-object CRC64NVME that S3 holds for the file, as a multihash with code 0x0165)."
+    }
+  ],
+  "item_assets": {
+    "index": {
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "data"
+      ],
+      "title": "Item index partition (stac-geoparquet)"
+    }
+  },
+  "assets": {
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Embeddings per month",
+      "description": "The default style at the full extent, over a light basemap.",
+      "file:size": 146279,
+      "file:checksum": "1220f8de0d36bc1ae6e83cb960229ac270f0ac2ce5c3bfb6e8ec181f68eef6cbdd00"
+    },
+    "cells": {
+      "href": "./cells.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "title": "Partition cells (PMTiles, density)",
+      "description": "Vector tiles, layer `cells`, zooms 0 to 6: one polygon per partition cell (617), with its embedding count, months, files and size.",
+      "file:size": 1107402,
+      "file:checksum": "122023290c6bbe8c3974a9ad59dbdf70738d8526e4dbe1d7da4687c70484bde3c3d6"
+    },
+    "style-embeddings-per-month": {
+      "href": "./styles/embeddings-per-month.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Embeddings per month",
+      "description": "Each partition cell coloured by its embeddings per month (all its rows divided by the months it has files for), in five classes with breaks at 25,000, 80,000, 170,000, 300,000. Cells with more land hold more chips, so the map shows where the embeddings are.",
+      "file:size": 1842,
+      "file:checksum": "1220c256d6553503c4ccaca9004b8807e0637e97dc53c7f6f1931ef538de7281c70b"
+    },
+    "style-months-covered": {
+      "href": "./styles/months-covered.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Months covered",
+      "description": "Each partition cell coloured by the number of months it has files for, with breaks at 22, 45, 67, 90 months.",
+      "file:size": 1521,
+      "file:checksum": "1220b480bb435632ca9f735e70ad5cd5940013869dcfe1c614afd12ddb6077202be5"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    },
+    {
+      "rel": "via",
+      "href": "https://source.coop/clay/lgnd-embeddings",
+      "type": "text/html",
+      "title": "LGND's files on Source Cooperative (clay/lgnd-embeddings)"
+    },
+    {
+      "rel": "describedby",
+      "href": "https://data.source.coop/clay/lgnd-embeddings/monthly-aggregated/README.md",
+      "type": "text/markdown",
+      "title": "LGND's README for these files"
+    },
+    {
+      "rel": "related",
+      "href": "https://data.source.coop/clay/lgnd-embeddings/rasters/collection=sentinel-2-l2a/stac.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "LGND's STAC GeoParquet of the source Sentinel-2 scenes (join on stac_item_id)"
+    },
+    {
+      "rel": "related",
+      "href": "https://huggingface.co/Major-TOM",
+      "type": "text/html",
+      "title": "Major TOM on Hugging Face (the grid; not mirrored here, CC BY-SA 4.0)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./cells.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Partition cells",
+      "pmtiles:layers": [
+        "cells"
+      ]
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/clay-embeddings/s2-monthly-1280m-256d/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/clay-embeddings",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/clay-embeddings/issues",
+      "type": "text/html",
+      "title": "Issue tracker"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/clay-embeddings",
+      "type": "text/html",
+      "title": "portolan-mirrors/clay-embeddings on Source Cooperative"
+    },
+    {
+      "rel": "related",
+      "href": "../s2-aggregated-2560m-1024d/collection.json",
+      "type": "application/json",
+      "title": "Clay v1.5 Sentinel-2 monthly embeddings, 2560 m chips, 1024 dimensions"
+    },
+    {
+      "rel": "related",
+      "href": "../s2-scene-2560m-1024d/collection.json",
+      "type": "application/json",
+      "title": "Clay v1.5 Sentinel-2 scene embeddings, 2560 m chips, 1024 dimensions"
+    },
+    {
+      "rel": "item",
+      "href": "./2017/2017.json",
+      "type": "application/geo+json",
+      "title": "2017"
+    },
+    {
+      "rel": "item",
+      "href": "./2018/2018.json",
+      "type": "application/geo+json",
+      "title": "2018"
+    },
+    {
+      "rel": "item",
+      "href": "./2019/2019.json",
+      "type": "application/geo+json",
+      "title": "2019"
+    },
+    {
+      "rel": "item",
+      "href": "./2020/2020.json",
+      "type": "application/geo+json",
+      "title": "2020"
+    },
+    {
+      "rel": "item",
+      "href": "./2021/2021.json",
+      "type": "application/geo+json",
+      "title": "2021"
+    },
+    {
+      "rel": "item",
+      "href": "./2022/2022.json",
+      "type": "application/geo+json",
+      "title": "2022"
+    },
+    {
+      "rel": "item",
+      "href": "./2023/2023.json",
+      "type": "application/geo+json",
+      "title": "2023"
+    },
+    {
+      "rel": "item",
+      "href": "./2024/2024.json",
+      "type": "application/geo+json",
+      "title": "2024"
+    },
+    {
+      "rel": "item",
+      "href": "./2025/2025.json",
+      "type": "application/geo+json",
+      "title": "2025"
+    },
+    {
+      "rel": "item",
+      "href": "./2026/2026.json",
+      "type": "application/geo+json",
+      "title": "2026"
+    }
+  ]
+}

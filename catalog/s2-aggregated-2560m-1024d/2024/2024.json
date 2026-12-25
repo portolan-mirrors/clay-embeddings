@@ -1,0 +1,180 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json"
+  ],
+  "id": "2024",
+  "collection": "s2-aggregated-2560m-1024d",
+  "bbox": [
+    -179.921523034,
+    -54.657639244,
+    179.963511048,
+    82.802759325
+  ],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -179.921523034,
+          -54.657639244
+        ],
+        [
+          179.963511048,
+          -54.657639244
+        ],
+        [
+          179.963511048,
+          82.802759325
+        ],
+        [
+          -179.921523034,
+          82.802759325
+        ],
+        [
+          -179.921523034,
+          -54.657639244
+        ]
+      ]
+    ]
+  },
+  "properties": {
+    "title": "2024: index of 510 embedding files",
+    "description": "The 2024 partition of the index: one stac-geoparquet row per GeoParquet file of LGND's, 510 files (98.1 GB, 24,880,738 embeddings, months 06) linked in place.",
+    "datetime": null,
+    "start_datetime": "2024-06-01T00:07:16Z",
+    "end_datetime": "2024-06-30T23:39:17Z",
+    "updated": "2026-12-25T21:35:33Z",
+    "table:columns": [
+      {
+        "name": "type",
+        "type": "string",
+        "description": "STAC object type, `Feature`."
+      },
+      {
+        "name": "stac_version",
+        "type": "string",
+        "description": "`1.1.0`."
+      },
+      {
+        "name": "stac_extensions",
+        "type": "list<string>",
+        "description": "The file and table extension schemas."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "description": "`<geohash_l2>_<YYYY>-<MM>_<file name without .parquet>`: unique per upstream file. Written by this catalog; LGND has no item ids."
+      },
+      {
+        "name": "geometry",
+        "type": "geometry",
+        "description": "Box of the chips in the file, from the row-group statistics of its `bbox` column, in OGC:CRS84 longitude and latitude."
+      },
+      {
+        "name": "bbox",
+        "type": "struct<xmin, ymin, xmax, ymax>",
+        "description": "Bounding box of `geometry` in degrees, the GeoParquet covering column."
+      },
+      {
+        "name": "links",
+        "type": "list<struct<href, rel, type>>",
+        "description": "One `collection` link to this collection."
+      },
+      {
+        "name": "collection",
+        "type": "string",
+        "description": "`s2-aggregated-2560m-1024d`."
+      },
+      {
+        "name": "datetime",
+        "type": "timestamp",
+        "description": "Null: a file spans several acquisitions; see `start_datetime` and `end_datetime`."
+      },
+      {
+        "name": "start_datetime",
+        "type": "timestamp",
+        "description": "First acquisition time in the file (Parquet statistics of its `datetime` column)."
+      },
+      {
+        "name": "end_datetime",
+        "type": "timestamp",
+        "description": "Last acquisition time in the file."
+      },
+      {
+        "name": "geohash_l2",
+        "type": "string",
+        "description": "LGND's spatial partition, a two-character geohash, as in the file's path."
+      },
+      {
+        "name": "year",
+        "type": "int64",
+        "description": "Year partition of the file's path."
+      },
+      {
+        "name": "month",
+        "type": "int64",
+        "description": "Month partition of the file's path."
+      },
+      {
+        "name": "table:row_count",
+        "type": "int64",
+        "description": "Number of embeddings (rows) in the file, from its Parquet footer."
+      },
+      {
+        "name": "clay:chip_size_m",
+        "type": "int64",
+        "description": "Chip (Major TOM cell) size in metres."
+      },
+      {
+        "name": "clay:dimensions",
+        "type": "int64",
+        "description": "Length of each embedding vector."
+      },
+      {
+        "name": "clay:source_modified",
+        "type": "string",
+        "description": "LastModified of the file in LGND's bucket, ISO 8601 UTC."
+      },
+      {
+        "name": "assets",
+        "type": "struct",
+        "description": "One asset, `embeddings`: `href` (LGND's GeoParquet file on data.source.coop, linked in place), `type`, `roles`, `title`, `file:size` (bytes) and `file:checksum` (the full-object CRC64NVME that S3 holds for the file, as a multihash with code 0x0165)."
+      }
+    ]
+  },
+  "assets": {
+    "index": {
+      "href": "../index/year=2024/items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "data"
+      ],
+      "title": "Item index, 2024 (stac-geoparquet)",
+      "description": "One row per embedding file of 2024, with its URL, size, CRC64NVME checksum, box, time range and row count.",
+      "table:row_count": 510,
+      "table:primary_geometry": "geometry",
+      "file:size": 57110,
+      "file:checksum": "1220c55ec7d94d350b5d422f8872ea46e5cacabd87cf4f0d1d12718f5fe2ff030a1c"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "../collection.json",
+      "type": "application/json"
+    }
+  ]
+}
